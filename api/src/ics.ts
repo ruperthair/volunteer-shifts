@@ -16,7 +16,8 @@ export interface Invite {
 }
 
 const utc = (iso: string) => iso.replace(/[-:]/g, '').replace(/\.\d{3}/, ''); // 20270320T090000Z
-const escape = (s: string) => s.replace(/[\;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, '\\n');
+// RFC 5545 TEXT: backslash, semicolon and comma get a backslash; newlines become \n.
+const escape = (s: string) => s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, '\\n');
 
 /** Folds a content line at 75 octets, as RFC 5545 requires. */
 function fold(line: string) {

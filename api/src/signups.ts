@@ -30,6 +30,9 @@ function counterUpdate(deps: Deps, shift: Shift, added: string[], removed: strin
     cond.push('#start > :now');
   }
   if (!shift.subs.length) {
+    // The shift must still have no sub-options: a sign-up read before an organiser added some can't land without picks.
+    values[':zero'] = 0;
+    cond.push('size(subs) = :zero');
     if (added.length) { names['#cap'] = 'capacity'; cond.push('taken < #cap'); }
   } else if (added.length || removed.length) {
     values[':one'] = 1;
@@ -56,10 +59,13 @@ function counterUpdate(deps: Deps, shift: Shift, added: string[], removed: strin
 }
 
 /** Explains why a sign-up transaction was refused, from a fresh read of the shift. */
-async function whyRefused(deps: Deps, shiftId: string, added: string[]): Promise<HttpError> {
-  const shift = await getShift(deps, shiftId);
+async function whyRefused(deps: Deps, before: Shift, added: string[]): Promise<HttpError> {
+  const shift = await getShift(deps, before.id);
   if (!shift) return new HttpError(404, 'This shift no longer exists');
   if (shift.start <= new Date(deps.now()).toISOString()) return new HttpError(409, 'This shift has already started');
+  const layout = (s: Shift) => s.subs.map((x) => x.id).join();
+  if (layout(shift) !== layout(before) && (!!shift.subs.length !== !!before.subs.length || added.some((id) => !shift.subCap[id])))
+    return new HttpError(409, 'The options for this shift just changed. Please check them and try again.');
   const full = shift.subs.find((s) => added.includes(s.id) && shift.subTaken[s.id] >= shift.subCap[s.id]);
   if (full) return new HttpError(409, `Sorry, "${full.name}" is full`);
   return new HttpError(409, 'Sorry, this shift is full');
@@ -107,7 +113,7 @@ export async function signUp(deps: Deps, caller: Caller, shiftId: string, req: R
   } catch (e: any) {
     if (e.name !== 'TransactionCanceledException') throw e;
     if (e.CancellationReasons?.[0]?.Code === 'ConditionalCheckFailed') throw new HttpError(409, 'Your sign-up changed at the same time. Please try again.');
-    throw await whyRefused(deps, shiftId, shift.subs.length ? added : []);
+    throw await whyRefused(deps, shift, shift.subs.length ? added : []);
   }
   return json(existing ? 200 : 201, { subs: ids });
 }

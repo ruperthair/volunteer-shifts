@@ -37,3 +37,14 @@
 - [ ] 6.4 Privacy and terms pages built from templates with `organisationName`, `contactEmail` and `region`, linked from sign-in, join and settings. Verify with a build test that the values are filled in and no placeholder is left, and that both pages load without signing in on the deployed site.
 - [ ] 6.5 Light, dark and system themes: `theme` default from `config/deploy.json` via a built `theme.js`, a picker on every page, CSS variables, and the privacy and terms pages themed too. Verify with a build test for the default and an invalid value, and by hand on the deployed site that a choice persists across pages and visits.
 - [ ] 6.6 Join page note about in-app browsers, highlighted when one is detected, with an Android *Open in Chrome* link (`?join=` moved back into the fragment). Verify with unit tests for detection and the intent URL, and by hand from an Instagram or Facebook link on Android.
+
+## 7. Review fixes
+
+- [x] 7.1 Capacity races between sign-ups and adding sub-options: the edit requires no sign-ups when a shift gains sub-options, a sign-up requires the shift's sub-option layout it read, and a persistent conflict is a 409. Verify with tests for both race directions, and that cancelling always frees the place.
+- [x] 7.2 Reject duplicate sub-option ids in one edit (400), and escape backslashes in `.ics` text. Verify with tests.
+- [ ] 7.3 Mailer: SQS on-failure destination, partial batch failure reporting, longer timeout, and no cancellation for an in-progress shift anonymised by "delete my data". Verify with tests and a synth assertion.
+- [ ] 7.4 Bounded upcoming-shifts query, DynamoDB point-in-time recovery, and narrower table permissions for the mailer. Verify with tests and synth assertions.
+- [ ] 7.5 Edge and infra hardening: per-IP WAF limit 2000, AWS-managed security headers policy, `timeZone` and `region` checked at synth, Windows-safe paths. Verify with synth tests.
+- [ ] 7.6 Web: error messages for failed actions, picks resynced after reload, no negative places, join link while signed in explained, sub-option times both-or-neither, live "match device" theme, meta description, noscript and favicon. Verify with a build and by hand.
+- [ ] 7.7 README: Microsoft personal accounts usually can't opt in to invites, and the WAF limit.
+

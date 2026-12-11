@@ -38,6 +38,8 @@ export function parseShift(body: Record<string, unknown>, existing?: Shift) {
   const rawSubs = body.subs ?? [];
   if (!Array.isArray(rawSubs) || rawSubs.length > MAX_SUBS) throw new HttpError(400, `At most ${MAX_SUBS} sub-options`);
   const known = new Set(existing?.subs.map((s) => s.id));
+  const ids = rawSubs.map((r: any) => r?.id).filter((id: unknown) => id != null);
+  if (new Set(ids).size !== ids.length) throw new HttpError(400, 'Each sub-option can appear only once');
   const subs: Sub[] = rawSubs.map((r: any) => {
     const name = text(r?.name, 'Sub-option name', 1, 60);
     const sub: Sub = { id: known.has(r.id) ? r.id : randomUUID(), name, capacity: count(r.capacity, `Capacity of "${name}"`) };
@@ -115,7 +117,8 @@ export async function updateShift(deps: Deps, id: string, req: Req) {
       remove.push(`subTaken.#r${i}`);
       cond.push(`subTaken.#r${i} = :zero`);
     });
-    if (old.subs.length && !s.subs.length) cond.push('taken = :zero');
+    // Changing between having sub-options and not needs an empty shift, checked here too, not only on the earlier read.
+    if (!!old.subs.length !== !!s.subs.length) cond.push('taken = :zero');
     const expr = `SET ${set.join(', ')}${remove.length ? ` REMOVE ${remove.join(', ')}` : ''}`;
     if (!(expr + cond.join()).includes(':zero')) delete values[':zero'];
     try {
@@ -130,7 +133,8 @@ export async function updateShift(deps: Deps, id: string, req: Req) {
       }));
       return json(200, view(r.Attributes as Shift, null));
     } catch (e: any) {
-      if (e.name !== 'ConditionalCheckFailedException' || attempt >= 2) throw e;
+      if (e.name !== 'ConditionalCheckFailedException') throw e;
+      if (attempt >= 2) throw new HttpError(409, 'The shift changed while you were saving. Please reload and try again.');
     }
   }
 }

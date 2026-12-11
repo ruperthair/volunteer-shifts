@@ -59,3 +59,9 @@ test('across a clock change the invite still says 09:00 local', () => {
   assert.equal(ev.getFirstPropertyValue('dtstart')!.toString(), '2027-04-03T08:00:00Z');
   assert.match(String(ev.getFirstPropertyValue('description')), /Kitchen 09:00–11:00/);
 });
+
+test('backslashes are escaped before anything else', () => {
+  const ev = event(buildIcs({ ...base, title: 'Path C:\\new\\table; ok, fine' }));
+  assert.equal(ev.getFirstPropertyValue('summary'), 'Path C:\\new\\table; ok, fine');
+  assert.match(buildIcs({ ...base, title: 'a\\b' }), /SUMMARY:a\\\\b\r\n/);
+});
