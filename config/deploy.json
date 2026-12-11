@@ -13,5 +13,7 @@
   "providerSecretName": "volunteer-shifts/providers",
   "cognitoDomainPrefix": "volunteer-shifts-changeme",
   "emailDomain": "example.org",
-  "emailFrom": "shifts@example.org"
+  "emailFrom": "shifts@example.org",
+  "organisationName": "Example Volunteers",
+  "contactEmail": "shifts@example.org"
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, completeSignIn, hasSocialSession, setConfig, signIn, signOut, type Config, type Me } from './api.ts';
+import { Footer } from './Footer.tsx';
 import { Invites } from './Invites.tsx';
 import { Join } from './Join.tsx';
 import { Settings } from './Settings.tsx';
@@ -53,7 +54,7 @@ export function App() {
   if (!config || me === undefined) return <main>{error ? <p className="error">{error}</p> : <p>Loading…</p>}</main>;
 
   const join = route.match(/^join\/([\w-]+)$/);
-  if (join && !me) return <main><Join token={join[1]} onJoined={() => { location.hash = '#/'; loadMe(); }} /></main>;
+  if (join && !me) return <main><Join token={join[1]} onJoined={() => { location.hash = '#/'; loadMe(); }} /><Footer /></main>;
 
   if (!me)
     return (
@@ -66,6 +67,7 @@ export function App() {
           ))}
         </div>
         <p className="muted">Got an invite link from an organiser? Open it to join without an account.</p>
+        <Footer />
       </main>
     );
 
@@ -85,7 +87,7 @@ export function App() {
         {error && <p className="error">{error}</p>}
         {page === 'shifts' && <Shifts me={me} zone={config.timeZone} />}
         {page === 'invites' && <Invites zone={config.timeZone} />}
-        {page === 'settings' && <Settings me={me} onChange={setMe} />}
+        {page === 'settings' && <><Settings me={me} onChange={setMe} /><Footer /></>}
       </main>
     </>
   );

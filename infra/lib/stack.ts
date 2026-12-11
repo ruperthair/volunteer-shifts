@@ -8,6 +8,7 @@ import { AttributeType, BillingMode, ProjectionType, StreamViewType, Table } fro
 import { FilterCriteria, FilterRule, Runtime, StartingPosition } from 'aws-cdk-lib/aws-lambda';
 import { DynamoEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
+import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { AaaaRecord, ARecord, PublicHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53';
 import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
 import { BlockPublicAccess, Bucket } from 'aws-cdk-lib/aws-s3';
@@ -46,6 +47,7 @@ export class ShiftsStack extends Stack {
 
     const fn = new NodejsFunction(this, 'Api', {
       entry: `${root}api/src/handler.ts`,
+      logGroup: new LogGroup(this, 'ApiLogs', { retention: RetentionDays.ONE_MONTH, removalPolicy: RemovalPolicy.DESTROY }),
       runtime: Runtime.NODEJS_26_X,
       memorySize: 512,
       timeout: Duration.seconds(10),
@@ -118,6 +120,7 @@ export class ShiftsStack extends Stack {
       : { identity: Identity.domain(config.emailDomain) });
     const mailer = new NodejsFunction(this, 'Mailer', {
       entry: `${root}api/src/mailer-handler.ts`,
+      logGroup: new LogGroup(this, 'MailerLogs', { retention: RetentionDays.ONE_MONTH, removalPolicy: RemovalPolicy.DESTROY }),
       runtime: Runtime.NODEJS_26_X,
       timeout: Duration.seconds(60),
       environment: { TABLE_NAME: table.tableName, TIME_ZONE: config.timeZone, EMAIL_FROM: config.emailFrom },

@@ -36,3 +36,5 @@ table { border-collapse: collapse; width: 100%; }
 td, th { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid #eee; }
 code { word-break: break-all; }
 fieldset { border: 1px solid #ddd; border-radius: 8px; }
+footer { margin-top: 2rem; font-size: 0.9rem; }
+footer a { color: inherit; }

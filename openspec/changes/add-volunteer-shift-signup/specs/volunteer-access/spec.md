@@ -50,3 +50,17 @@ The installer MAY give the instance its own domain at deploy time. The app SHALL
 #### Scenario: Own domain
 - **WHEN** an instance is deployed with its own domain
 - **THEN** volunteers open the app at that domain and come back to it after social sign-in
+
+### Requirement: Privacy and terms pages
+The app SHALL publish a privacy policy at `/privacy.html` and terms of use at `/terms.html`, readable without signing in and linked from the sign-in, join and settings pages. Both SHALL name the organisation running the instance and a contact email, set at deploy time.
+
+#### Scenario: Reading the policy before joining
+- **WHEN** someone opens `/privacy.html` without signing in
+- **THEN** they see the policy, with the organisation's name and contact email
+
+### Requirement: Privacy policy content
+The privacy policy SHALL say what personal data is kept and where, why, the AWS region it is stored in, and how volunteers delete it. For social login it SHALL say that the sign-in account holds the provider's name and email, and that the app keeps the email itself only for volunteers who opt in to calendar invites.
+
+#### Scenario: Social login volunteer reads the policy
+- **WHEN** a volunteer who signed in with Google reads the privacy policy
+- **THEN** it tells them their sign-in account holds their Google name and email, that the app's own data holds their email only if they opt in to invites, and the storage region

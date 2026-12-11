@@ -136,3 +136,10 @@ test('DNS settings must fit together', () => {
   assert.throws(() => stacks({ ...zoned, siteDomain: 'shifts.example.com' }), /inside the hosted zone/);
   assert.throws(() => stacks({ ...zoned, emailDomain: 'mail.example.org' }), /emailDomain must be the zone name/);
 });
+
+test('Lambda logs are kept for one month, as the privacy policy says', () => {
+  const t = synth();
+  const groups = Object.values(t.findResources('AWS::Logs::LogGroup')) as any[];
+  assert.ok(groups.length >= 2);
+  assert.ok(groups.every((g) => g.Properties.RetentionInDays === 30));
+});
