@@ -83,8 +83,13 @@ test('mailer: Node 26, stream filtered to sign-ups and shifts, may send from the
     ] },
   });
   t.hasResourceProperties('AWS::Lambda::Function', { Runtime: 'nodejs26.x', Environment: { Variables: Match.objectLike({ EMAIL_FROM: base.emailFrom }) } });
+  // Any identity in the account (the SES sandbox checks the recipient's too), but only from the app's address.
   t.hasResourceProperties('AWS::IAM::Policy', {
-    PolicyDocument: { Statement: Match.arrayWith([Match.objectLike({ Action: ['ses:SendEmail', 'ses:SendRawEmail'] })]) },
+    PolicyDocument: { Statement: Match.arrayWith([Match.objectLike({
+      Action: ['ses:SendEmail', 'ses:SendRawEmail'],
+      Resource: { 'Fn::Join': ['', Match.arrayWith([Match.stringLikeRegexp(':identity/\\*$')])] },
+      Condition: { StringEquals: { 'ses:FromAddress': base.emailFrom } },
+    })]) },
   });
 });
 

@@ -16,6 +16,7 @@ import { BucketDeployment, Source } from 'aws-cdk-lib/aws-s3-deployment';
 import { EmailIdentity, Identity } from 'aws-cdk-lib/aws-ses';
 import { Queue } from 'aws-cdk-lib/aws-sqs';
 import { fileURLToPath } from 'node:url';
+import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import type { Construct } from 'constructs';
 import { Auth } from './auth.ts';
 import type { DeployConfig } from './config.ts';
@@ -133,7 +134,13 @@ export class ShiftsStack extends Stack {
     // Reads shifts and sign-ups, and bumps sign-ups on fan-out; nothing else.
     table.grant(mailer, 'dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:UpdateItem');
     const failedMail = new Queue(this, 'FailedMail', { retentionPeriod: Duration.days(14), enforceSSL: true });
-    identity.grantSendEmail(mailer);
+    // In the SES sandbox, sending also needs permission on the recipient's verified identity, so allow any identity
+    // in this account, but only from the app's own address.
+    mailer.addToRolePolicy(new PolicyStatement({
+      actions: ['ses:SendEmail', 'ses:SendRawEmail'],
+      resources: [this.formatArn({ service: 'ses', resource: 'identity', resourceName: '*' })],
+      conditions: { StringEquals: { 'ses:FromAddress': config.emailFrom } },
+    }));
     mailer.addEventSource(new DynamoEventSource(table, {
       startingPosition: StartingPosition.LATEST,
       batchSize: 10,
