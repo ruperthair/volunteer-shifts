@@ -19,7 +19,11 @@ export function Invites({ zone }: { zone: string }) {
       setError((e as Error).message);
     }
   };
-  const revoke = async (id: string) => { await api('DELETE', `/invites/${id}`); load(); };
+  const revoke = async (id: string) => {
+    setError('');
+    try { await api('DELETE', `/invites/${id}`); } catch (e) { setError((e as Error).message); }
+    load();
+  };
 
   return (
     <div className="stack">

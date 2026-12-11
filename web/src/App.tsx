@@ -27,6 +27,7 @@ export function App() {
   const [me, setMe] = useState<Me | null>();
   const [error, setError] = useState('');
   const route = useHash();
+  useEffect(() => setError(''), [route]); // a message belongs to the page it was shown on
 
   const loadMe = useCallback(async () => {
     try {
@@ -85,6 +86,11 @@ export function App() {
       </header>
       <main>
         {error && <p className="error">{error}</p>}
+        {join && (
+          <p className="card">
+            You’re already signed in as {me.name}, so you don’t need this invite link. <a href="#/">Go to the shifts</a>
+          </p>
+        )}
         {page === 'shifts' && <Shifts me={me} zone={config.timeZone} />}
         {page === 'invites' && <Invites zone={config.timeZone} />}
         {page === 'settings' && <Settings me={me} onChange={setMe} />}

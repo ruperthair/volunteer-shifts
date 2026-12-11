@@ -14,8 +14,15 @@ export function Settings({ me, onChange }: { me: Me; onChange: (m: Me) => void }
       setMsg((e as Error).message);
     }
   };
+  const [deleteError, setDeleteError] = useState('');
   const remove = async () => {
-    await api('DELETE', '/me');
+    setDeleteError('');
+    try {
+      await api('DELETE', '/me');
+    } catch (e) {
+      setDeleteError(`Your data could not be fully deleted: ${(e as Error).message} Please try again.`);
+      return;
+    }
     signOutLocal();
     location.replace('/');
   };
@@ -45,6 +52,7 @@ export function Settings({ me, onChange }: { me: Me; onChange: (m: Me) => void }
               <button className="danger" onClick={remove}>Yes, delete my data</button>
               <button onClick={() => setConfirming(false)}>Keep it</button>
             </div>
+            {deleteError && <p className="error">{deleteError}</p>}
           </>
         )}
       </section>

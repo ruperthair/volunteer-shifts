@@ -22,3 +22,19 @@ test('a saved choice beats the default, and "system" follows the device', () => 
   assert.equal(run('system', null, true), 'dark');
   assert.equal(run('dark', 'system', false), 'light');
 });
+
+test('switching to "system" follows device changes live, and the setter saves the choice', () => {
+  const el = { dataset: {} as Record<string, string> };
+  let listener = () => {};
+  const mq = { matches: false, addEventListener: (_: string, f: () => void) => { listener = f; } };
+  const store: Record<string, string> = {};
+  const win: any = { matchMedia: () => mq };
+  new Function('window', 'document', 'localStorage', themeScript('dark'))(win, { documentElement: el }, { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; } });
+  assert.equal(el.dataset.theme, 'dark');
+  win.__vsSetTheme('system');
+  assert.deepEqual([el.dataset.theme, win.__vsTheme, store.vs_theme], ['light', 'system', 'system']);
+  mq.matches = true; listener();
+  assert.equal(el.dataset.theme, 'dark');
+  win.__vsSetTheme('light'); mq.matches = false; listener();
+  assert.equal(el.dataset.theme, 'light');
+});

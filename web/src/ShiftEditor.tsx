@@ -20,6 +20,8 @@ export function ShiftEditor({ shift, zone, onDone }: { shift?: Shift; zone: stri
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const half = subs.find((x) => !x.start !== !x.end);
+    if (half) return setError(`Give "${half.name || 'the sub-option'}" both a start and an end time, or neither.`);
     const body = {
       title, description, capacity,
       start: start && localToUtc(start, zone), end: end && localToUtc(end, zone),

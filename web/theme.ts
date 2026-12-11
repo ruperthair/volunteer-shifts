@@ -9,12 +9,16 @@ export function defaultTheme(config: Record<string, unknown>): Theme {
   return t as Theme;
 }
 
-/** theme.js: runs before the page renders, so there's no flash of the wrong theme. */
+/**
+ * theme.js: runs before the page renders, so there's no flash of the wrong theme. It always follows device changes
+ * while "system" is chosen, and exposes the current choice and a setter for the pickers.
+ */
 export const themeScript = (fallback: Theme) => `(function(){
-var d=${JSON.stringify(fallback)},t;try{t=localStorage.getItem(${JSON.stringify(THEME_KEY)})}catch(e){}
+var d=${JSON.stringify(fallback)},k=${JSON.stringify(THEME_KEY)},t;try{t=localStorage.getItem(k)}catch(e){}
 if(t!=="dark"&&t!=="light"&&t!=="system")t=d;
 var m=window.matchMedia("(prefers-color-scheme: dark)");
-function apply(){document.documentElement.dataset.theme=t==="system"?(m.matches?"dark":"light"):t}
-apply();if(t==="system")m.addEventListener("change",apply);
+function apply(){document.documentElement.dataset.theme=t==="system"?(m.matches?"dark":"light"):t;window.__vsTheme=t}
+apply();m.addEventListener("change",apply);
+window.__vsSetTheme=function(x){t=x;try{localStorage.setItem(k,x)}catch(e){}apply()};
 window.__vsDefaultTheme=d;})();
 `;

@@ -1,22 +1,14 @@
 import { useState } from 'react';
-import { THEME_KEY, THEMES, type Theme } from '../theme.ts';
+import { THEMES, type Theme } from '../theme.ts';
 
-declare global { interface Window { __vsDefaultTheme?: Theme } }
+// Set by theme.js, which loads before the app.
+declare global { interface Window { __vsTheme?: Theme; __vsSetTheme?: (t: Theme) => void } }
 
-const media = () => window.matchMedia('(prefers-color-scheme: dark)');
-const apply = (t: Theme) => { document.documentElement.dataset.theme = t === 'system' ? (media().matches ? 'dark' : 'light') : t; };
 const LABELS: Record<Theme, string> = { dark: 'Dark', light: 'Light', system: 'Match device' };
 
 export function ThemePicker() {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem(THEME_KEY) as Theme | null;
-    return saved && THEMES.includes(saved) ? saved : window.__vsDefaultTheme ?? 'dark';
-  });
-  const choose = (t: Theme) => {
-    setTheme(t);
-    localStorage.setItem(THEME_KEY, t);
-    apply(t);
-  };
+  const [theme, setTheme] = useState<Theme>(() => window.__vsTheme ?? 'dark');
+  const choose = (t: Theme) => { setTheme(t); window.__vsSetTheme?.(t); };
   return (
     <label className="theme">
       Theme{' '}
