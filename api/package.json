@@ -1,0 +1,22 @@
+{
+  "name": "api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "node --test --test-concurrency=1 test/*.test.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "^3.1189.0",
+    "@aws-sdk/client-dynamodb": "^3.1189.0",
+    "@aws-sdk/client-sesv2": "^3.1189.0",
+    "@aws-sdk/lib-dynamodb": "^3.1189.0",
+    "@aws-sdk/util-dynamodb": "^3.996.10",
+    "aws-jwt-verify": "^5.2.1"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-dynamodb-streams": "^3.1189.0",
+    "@types/aws-lambda": "^8.10.165",
+    "ical.js": "^2.2.1"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "region": "eu-west-2",
+  "timeZone": "Europe/London",
+  "socialProviders": [
+    "google",
+    "microsoft"
+  ],
+  "googleClientId": "REPLACE.apps.googleusercontent.com",
+  "microsoftClientId": "REPLACE-WITH-APPLICATION-ID",
+  "appleServicesId": "",
+  "appleTeamId": "",
+  "appleKeyId": "",
+  "providerSecretName": "volunteer-shifts/providers",
+  "cognitoDomainPrefix": "volunteer-shifts-changeme",
+  "emailDomain": "example.org",
+  "emailFrom": "shifts@example.org",
+  "organisationName": "Example Volunteers",
+  "contactEmail": "shifts@example.org"
+}
