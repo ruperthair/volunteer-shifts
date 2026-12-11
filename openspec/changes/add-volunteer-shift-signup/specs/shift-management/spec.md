@@ -6,7 +6,7 @@ How organisers set up the shifts that volunteers sign up for, including optional
 ## ADDED Requirements
 
 ### Requirement: Shifts
-Organisers SHALL be able to create, edit and delete shifts. A shift has a title, an optional description, a start and end time, and a capacity.
+Organisers SHALL be able to create, edit and delete shifts. A shift has a title, an optional description, a start and end time, and a capacity. A shift SHALL last at most 7 days.
 
 #### Scenario: Create a shift
 - **WHEN** an organiser creates "Saturday market" from 09:00 to 13:00 with capacity 4

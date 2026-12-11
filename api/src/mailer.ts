@@ -9,7 +9,7 @@ import { formatLocal } from './time.ts';
 
 export interface StreamRecord {
   eventName?: string;
-  dynamodb?: { NewImage?: Record<string, AttributeValue>; OldImage?: Record<string, AttributeValue> };
+  dynamodb?: { SequenceNumber?: string; NewImage?: Record<string, AttributeValue>; OldImage?: Record<string, AttributeValue> };
 }
 export interface Email { to: string; subject: string; raw: string }
 export interface MailerDeps {
@@ -42,13 +42,22 @@ export function mime(from: string, inv: Invite, subject: string) {
   ].join('\r\n');
 }
 
-export const createMailer = (deps: MailerDeps) => async (records: StreamRecord[]) => {
+/**
+ * Handles records in order. On a failure it stops and returns that record's sequence number, so Lambda retries
+ * from there (partial batch response) instead of re-sending the records already done.
+ */
+export const createMailer = (deps: MailerDeps) => async (records: StreamRecord[]): Promise<string | undefined> => {
   for (const r of records) {
-    const before = image(r.dynamodb?.OldImage);
-    const after = image(r.dynamodb?.NewImage);
-    const item = after ?? before!;
-    if (item.sk === 'SHIFT' && before && after && details(before) !== details(after)) await fanOut(deps, after as Shift);
-    else if (String(item.sk).startsWith('SIGNUP#')) await mailSignup(deps, before, after);
+    try {
+      const before = image(r.dynamodb?.OldImage);
+      const after = image(r.dynamodb?.NewImage);
+      const item = after ?? before!;
+      if (item.sk === 'SHIFT' && before && after && details(before) !== details(after)) await fanOut(deps, after as Shift);
+      else if (String(item.sk).startsWith('SIGNUP#')) await mailSignup(deps, before, after);
+    } catch (e) {
+      console.error('mailer record failed', r.dynamodb?.SequenceNumber, e);
+      return r.dynamodb?.SequenceNumber ?? '';
+    }
   }
 };
 
@@ -73,6 +82,7 @@ async function fanOut(deps: MailerDeps, shift: Shift) {
 async function mailSignup(deps: MailerDeps, before?: Record<string, any>, after?: Record<string, any>) {
   const s = (after ?? before)!;
   if (Date.parse(s.end) <= deps.now()) return; // nothing to tell a calendar about a finished shift
+  if (after?.deleted) return; // anonymised by "delete my data" while under way: the place stays taken, so no cancellation
   const base = { uid: s.uid, timeZone: deps.timeZone, organizer: deps.from, stamp: new Date(deps.now()).toISOString() };
   const when = (iso: string) => formatLocal(iso, deps.timeZone);
 

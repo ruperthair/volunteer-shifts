@@ -6,7 +6,7 @@ import { HttpOrigin, S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
 import { Certificate } from 'aws-cdk-lib/aws-certificatemanager';
 import { AttributeType, BillingMode, ProjectionType, StreamViewType, Table } from 'aws-cdk-lib/aws-dynamodb';
 import { FilterCriteria, FilterRule, Runtime, StartingPosition } from 'aws-cdk-lib/aws-lambda';
-import { DynamoEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
+import { DynamoEventSource, SqsDlq } from 'aws-cdk-lib/aws-lambda-event-sources';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { AaaaRecord, ARecord, PublicHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53';
@@ -14,6 +14,7 @@ import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
 import { BlockPublicAccess, Bucket } from 'aws-cdk-lib/aws-s3';
 import { BucketDeployment, Source } from 'aws-cdk-lib/aws-s3-deployment';
 import { EmailIdentity, Identity } from 'aws-cdk-lib/aws-ses';
+import { Queue } from 'aws-cdk-lib/aws-sqs';
 import type { Construct } from 'constructs';
 import { Auth } from './auth.ts';
 import type { DeployConfig } from './config.ts';
@@ -37,6 +38,7 @@ export class ShiftsStack extends Stack {
       timeToLiveAttribute: 'ttl',
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
       removalPolicy: RemovalPolicy.RETAIN,
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
     });
     table.addGlobalSecondaryIndex({
       indexName: 'gsi1',
@@ -122,16 +124,19 @@ export class ShiftsStack extends Stack {
       entry: `${root}api/src/mailer-handler.ts`,
       logGroup: new LogGroup(this, 'MailerLogs', { retention: RetentionDays.ONE_MONTH, removalPolicy: RemovalPolicy.DESTROY }),
       runtime: Runtime.NODEJS_26_X,
-      timeout: Duration.seconds(60),
+      timeout: Duration.minutes(5), // a shift edit fans out to all its sign-ups in one record
       environment: { TABLE_NAME: table.tableName, TIME_ZONE: config.timeZone, EMAIL_FROM: config.emailFrom },
     });
-    table.grantReadWriteData(mailer);
+    // Reads shifts and sign-ups, and bumps sign-ups on fan-out; nothing else.
+    table.grant(mailer, 'dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:UpdateItem');
+    const failedMail = new Queue(this, 'FailedMail', { retentionPeriod: Duration.days(14), enforceSSL: true });
     identity.grantSendEmail(mailer);
     mailer.addEventSource(new DynamoEventSource(table, {
       startingPosition: StartingPosition.LATEST,
-      batchSize: 25,
+      batchSize: 10,
       retryAttempts: 5,
-      bisectBatchOnError: true,
+      reportBatchItemFailures: true,
+      onFailure: new SqsDlq(failedMail), // records that still fail are kept for 14 days, not dropped
       filters: [
         FilterCriteria.filter({ dynamodb: { Keys: { sk: { S: FilterRule.beginsWith('SIGNUP#') } } } }),
         FilterCriteria.filter({ dynamodb: { Keys: { sk: { S: FilterRule.isEqual('SHIFT') } } } }),

@@ -4,6 +4,7 @@ import { localToUtc, utcToLocal } from '../src/time.ts';
 import { organiser, setup } from './helpers.ts';
 
 const day = 86400_000;
+const iso = (t: number) => new Date(t).toISOString();
 const at = (offsetDays: number, hh: string) => {
   const d = new Date(Date.now() + offsetDays * day).toISOString().slice(0, 10);
   return localToUtc(`${d}T${hh}`, 'Europe/London');
@@ -105,4 +106,19 @@ test('deleting a shift removes it and its sign-ups', async () => {
   assert.equal((await call('DELETE', `/api/shifts/${shift.id}`, undefined, org)).statusCode, 200);
   assert.deepEqual((await call('GET', '/api/shifts', undefined, org)).data, []);
   assert.deepEqual((await call('GET', `/api/shifts/${shift.id}/signups`, undefined, org)).data, []);
+});
+
+test('shifts last at most 7 days; one under way still lists, long-past ones are not read', async () => {
+  const { call, clock, deps } = await setup();
+  const org = organiser();
+  const t = clock.now;
+  assert.equal((await call('POST', '/api/shifts', { title: 'Too long', start: iso(t), end: iso(t + 8 * day), capacity: 1 }, org)).statusCode, 400);
+  await call('POST', '/api/shifts', { title: 'Old', start: iso(t - 30 * day), end: iso(t - 30 * day + 3600_000), capacity: 1 }, org);
+  await call('POST', '/api/shifts', { title: 'Running', start: iso(t - 2 * day), end: iso(t + day), capacity: 1 }, org);
+  const sent: any[] = [];
+  const send = deps.db.send.bind(deps.db);
+  deps.db.send = (async (cmd: any) => { const r: any = await send(cmd); if (cmd.input.IndexName === 'gsi1' && cmd.input.ExpressionAttributeValues[':p'] === 'SHIFTS') sent.push(r); return r; }) as any;
+  const list = (await call('GET', '/api/shifts', undefined, org)).data;
+  assert.deepEqual(list.map((x: any) => x.title), ['Running']);
+  assert.equal(sent[0].ScannedCount, 1); // the 30-day-old shift is outside the key range, so it isn't even read
 });

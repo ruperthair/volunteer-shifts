@@ -3,6 +3,7 @@ import { DescribeStreamCommand, DynamoDBStreamsClient, GetRecordsCommand, GetSha
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import ICAL from 'ical.js';
+import { marshall } from '@aws-sdk/util-dynamodb';
 import { createMailer, type Email, type StreamRecord } from '../src/mailer.ts';
 import { endpoint, organiser, setup, socialVolunteer } from './helpers.ts';
 
@@ -125,4 +126,38 @@ test('a volunteer without a verified email cannot opt in', async () => {
   const { call } = await withMailer();
   const res = await call('PATCH', '/api/me', { invites: true }, socialVolunteer('ms', { email_verified: undefined }));
   assert.equal(res.statusCode, 400);
+});
+
+test('a failing record stops the batch there and is reported, so earlier ones are not re-sent', async () => {
+  const { deps } = await setup();
+  const sent: string[] = [];
+  const mailer = createMailer({
+    ...deps, timeZone: 'Europe/London', from: 'shifts@example.org', now: () => 0,
+    send: async (m) => { if (m.to === 'b@example.com') throw new Error('SES throttled'); sent.push(m.to); },
+  });
+  const removed = (n: number, email: string): StreamRecord => ({
+    eventName: 'REMOVE',
+    dynamodb: {
+      SequenceNumber: String(n),
+      OldImage: marshall({ pk: 'SHIFT#s', sk: `SIGNUP#v${n}`, uid: `u${n}`, seq: 0, email, title: 'T', start: iso(h), end: iso(2 * h) }),
+    },
+  });
+  const failed = await mailer([removed(1, 'a@example.com'), removed(2, 'b@example.com'), removed(3, 'c@example.com')]);
+  assert.equal(failed, '2');
+  assert.deepEqual(sent, ['a@example.com']);
+});
+
+test('deleting data while a shift is under way sends no cancellation for it, but does for future ones', async () => {
+  const { call, clock, drain } = await withMailer();
+  const org = organiser();
+  const start = Math.floor(clock.now / h) * h + 2 * h;
+  const now = (await call('POST', '/api/shifts', { title: 'Now', start: iso(start), end: iso(start + 3 * h), capacity: 2 }, org)).data;
+  const later = (await call('POST', '/api/shifts', { title: 'Later', start: iso(start + 48 * h), end: iso(start + 50 * h), capacity: 2 }, org)).data;
+  const sam = socialVolunteer('sam');
+  await call('PATCH', '/api/me', { invites: true }, sam);
+  for (const s of [now, later]) await call('PUT', `/api/shifts/${s.id}/signup`, {}, sam);
+  await drain();
+  clock.now = start + h; // "Now" is under way
+  assert.equal((await call('DELETE', '/api/me', undefined, sam)).statusCode, 200);
+  assert.deepEqual((await drain()).map((m) => m.subject.split(',')[0]), ['Cancelled: Later']);
 });

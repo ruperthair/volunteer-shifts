@@ -1,5 +1,5 @@
 import { SendEmailCommand, SESv2Client } from '@aws-sdk/client-sesv2';
-import type { DynamoDBStreamEvent } from 'aws-lambda';
+import type { DynamoDBBatchResponse, DynamoDBStreamEvent } from 'aws-lambda';
 import { makeDb } from './db.ts';
 import { createMailer, type StreamRecord } from './mailer.ts';
 
@@ -13,5 +13,9 @@ const mailer = createMailer({
   now: Date.now,
 });
 
-// Throwing makes Lambda retry the batch; calendars ignore repeats with the same UID and SEQUENCE.
-export const handler = (event: DynamoDBStreamEvent) => mailer(event.Records as StreamRecord[]);
+// Partial batch response: Lambda retries from the failed record. After the retries run out, the
+// record goes to the on-failure queue instead of being dropped.
+export const handler = async (event: DynamoDBStreamEvent): Promise<DynamoDBBatchResponse> => {
+  const failed = await mailer(event.Records as StreamRecord[]);
+  return { batchItemFailures: failed === undefined ? [] : [{ itemIdentifier: failed }] };
+};

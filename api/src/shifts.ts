@@ -12,6 +12,8 @@ export interface Shift {
 }
 
 const MAX_SUBS = 20;
+/** The longest shift. It also bounds the upcoming-shifts query, so old shifts are never read. */
+export const MAX_SHIFT_MS = 7 * 86400_000;
 
 const iso = (v: unknown, what: string) => {
   const d = new Date(typeof v === 'string' ? v : NaN);
@@ -35,6 +37,7 @@ export function parseShift(body: Record<string, unknown>, existing?: Shift) {
   const start = iso(body.start, 'Start');
   const end = iso(body.end, 'End');
   if (end <= start) throw new HttpError(400, 'The shift must end after it starts');
+  if (Date.parse(end) - Date.parse(start) > MAX_SHIFT_MS) throw new HttpError(400, 'A shift can last at most 7 days');
   const rawSubs = body.subs ?? [];
   if (!Array.isArray(rawSubs) || rawSubs.length > MAX_SUBS) throw new HttpError(400, `At most ${MAX_SUBS} sub-options`);
   const known = new Set(existing?.subs.map((s) => s.id));
@@ -164,10 +167,11 @@ export async function listShifts(deps: Deps, caller: Caller) {
   const [shifts, mine] = await Promise.all([
     queryAll(deps, {
       IndexName: 'gsi1',
-      KeyConditionExpression: 'gsi1pk = :p',
+      // Only shifts that could still be running: none lasts longer than MAX_SHIFT_MS.
+      KeyConditionExpression: 'gsi1pk = :p AND gsi1sk >= :from',
       FilterExpression: '#end > :now',
       ExpressionAttributeNames: { '#end': 'end' },
-      ExpressionAttributeValues: { ':p': 'SHIFTS', ':now': now },
+      ExpressionAttributeValues: { ':p': 'SHIFTS', ':now': now, ':from': new Date(deps.now() - MAX_SHIFT_MS).toISOString() },
     }),
     signupsOf(deps, caller.volunteerId),
   ]);

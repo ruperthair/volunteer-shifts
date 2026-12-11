@@ -143,3 +143,18 @@ test('Lambda logs are kept for one month, as the privacy policy says', () => {
   assert.ok(groups.length >= 2);
   assert.ok(groups.every((g) => g.Properties.RetentionInDays === 30));
 });
+
+test('mailer: failed records go to a queue, partial batch failures, narrow table access; table has PITR', () => {
+  const t = synth();
+  t.hasResourceProperties('AWS::Lambda::EventSourceMapping', {
+    FunctionResponseTypes: ['ReportBatchItemFailures'],
+    MaximumRetryAttempts: 5,
+    DestinationConfig: { OnFailure: { Destination: Match.anyValue() } },
+  });
+  t.hasResourceProperties('AWS::SQS::Queue', { MessageRetentionPeriod: 14 * 86400 });
+  t.hasResourceProperties('AWS::DynamoDB::Table', { PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true } });
+  const policies = Object.entries(t.findResources('AWS::IAM::Policy')).filter(([k]) => k.startsWith('Mailer'));
+  const actions = JSON.stringify(policies.map(([, p]: any) => p.Properties.PolicyDocument.Statement.map((x: any) => x.Action)));
+  for (const a of ['dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:UpdateItem']) assert.ok(actions.includes(a), a);
+  for (const a of ['dynamodb:PutItem', 'dynamodb:DeleteItem', 'dynamodb:BatchWriteItem', 'dynamodb:Scan']) assert.ok(!actions.includes(a), a);
+});
