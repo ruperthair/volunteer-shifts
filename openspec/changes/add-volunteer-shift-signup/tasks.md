@@ -3,7 +3,7 @@
 ## 1. Scaffold
 
 - [ ] 1.1 Create an npm workspace with `infra` (CDK), `api` (Lambda) and `web` (Vite React). Verify that `npm run build` succeeds for all three.
-- [ ] 1.2 CDK stack: DynamoDB table, Lambda, HTTP API, S3 + CloudFront with `/api/*` behaviour. Verify that `cdk synth` passes and that a deployed `/api/health` returns 200 through CloudFront.
+- [ ] 1.2 CDK stack: DynamoDB table, Lambda, HTTP API, S3 (origin access control) + CloudFront with an `/api/*` behaviour that uses only AWS-managed policies. Subscribe the distribution to the CloudFront Free plan. Verify that `cdk synth` passes, that a deployed `/api/health` returns 200 through CloudFront, and that the console shows the distribution on the Free plan.
 
 ## 2. Access
 
@@ -31,4 +31,4 @@
 ## 6. Ship
 
 - [ ] 6.1 WAF rate rule on `/api/join` and API throttling. Verify that the rule appears in the synthesised template.
-- [ ] 6.2 README: one-paragraph overview, deploy steps (Google OAuth secret, SES domain and production access, `cdk deploy`, adding an organiser), and notes on how calendar apps handle reminders. Verify by deploying fresh in a clean account by following it.
+- [ ] 6.2 README: one-paragraph overview, deploy steps (Google OAuth secret, SES domain and production access, subscribing to the CloudFront Free plan, `cdk deploy`, adding an organiser), and notes on how calendar apps handle reminders. Verify by deploying fresh in a clean account by following it.

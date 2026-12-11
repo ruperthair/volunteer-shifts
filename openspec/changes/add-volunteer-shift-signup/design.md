@@ -45,6 +45,7 @@ Requests carry either a Cognito JWT or the `vs_session` cookie. Both reach the s
 ## Decisions
 
 - **One origin.** CloudFront serves the SPA from S3 and sends `/api/*` to an API Gateway HTTP API. Because everything is first-party, the cookie works with `SameSite=Lax` and no CORS setup is needed.
+- **CloudFront Free flat-rate plan.** It costs $0 a month and covers the WAF web ACL, its rules and the Route 53 hosted zone. That brings running costs to about $6 a year (Secrets Manager) instead of about $83. To stay eligible, `/api/*` uses only AWS-managed policies (`CachingDisabled` and `AllViewerExceptHostHeader`, which forwards cookies and `Authorization`), the distribution uses origin access control for S3, and no WAF rule groups are used.
 - **One Lambda (Node 26, TS) with a small router.** For this size of app it is simpler than one function per route. Pin `Runtime.NODEJS_26_X` (aws-cdk-lib 2.278 or later) rather than `NODEJS_LATEST`, which still points to Node 24. The runtime is supported until April 2029.
 - **Frontend: Vite + React.** It is familiar, and the build output is static files.
 - **Cognito user pool with Google as identity provider and managed login.** It is serverless and gives JWTs. The `organisers` group is assigned by hand with the CLI.
@@ -54,7 +55,7 @@ Requests carry either a Cognito JWT or the `vs_session` cookie. Both reach the s
 - **Capacity through `TransactWriteItems`.** One transaction writes the sign-up (which stores the set of chosen sub-option ids) and adjusts the counter of each sub-option that was added or removed, each with the condition that the counter is below capacity. Cancelling reverses all of it. This meets the "never exceeded" requirement without locks. The overlap check runs in the Lambda before the transaction.
 - **Calendar invites as an iCalendar `METHOD:REQUEST` attachment, sent by SES.** Each invite is one `VEVENT` for the whole shift, with two `VALARM`s (`-P1D`, `-PT2H`) and the chosen sub-options in `DESCRIPTION`. Its `UID` is stable per sign-up, and a `SEQUENCE` is stored on the sign-up and incremented on every update, so calendars replace the entry rather than adding another. Cancellations use `METHOD:CANCEL` with the same `UID`.
 - **Invites are sent from DynamoDB Streams, not the API.** A mailer Lambda reacts to changed sign-up and shift items. A shift change fans out to that shift's opted-in sign-ups. Lambda retries the stream on failure, and API latency is unaffected. The email address comes from the verified `email` claim in the ID token and is stored on the volunteer only when they opt in.
-- **Throttling.** HTTP API stage throttling plus a WAF rate-based rule on `/api/join`, which caps attempts to guess tokens.
+- **Throttling.** HTTP API stage throttling plus one WAF rate-based rule on `/api/join` (the Free plan allows five rules), which caps attempts to guess tokens.
 
 ## Risks / Trade-offs
 
@@ -62,5 +63,6 @@ Requests carry either a Cognito JWT or the `vs_session` cookie. Both reach the s
 - [The cookie is the whole identity] → If a volunteer clears cookies, they lose their identity and their sign-ups become orphaned. Organisers can still see and remove them. A "recovery link" for the session is a possible later change.
 - [Display names are free text] → Names are rendered only as text, never as HTML, and are limited to 40 characters.
 - [Calendar apps treat embedded reminders differently] → Apple Calendar and Thunderbird honour both alarms. Outlook keeps only one, and Google Calendar usually applies the user's own defaults. The README documents this. A test fixture checks that the `.ics` file itself contains both alarms.
+- [Free plan eligibility] → It needs an AWS account on a paid plan, not the AWS Free Tier plan, and it limits the distribution's features (see the item above). If the plan is ever dropped, the same setup runs on standard pricing for about $83 a year.
 - [SES starts in sandbox mode] → Deploying needs a verified sending domain (DKIM) and a request for production access. The README covers both.
 - [Google IdP needs OAuth client credentials] → These are kept in Secrets Manager and passed to CDK at deploy time. They never go into the repo.
