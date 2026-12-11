@@ -13,7 +13,7 @@ New project with nothing existing. The stack is fixed by `openspec/config.yaml`:
 ## Decisions
 
 - **One origin.** CloudFront serves the SPA from S3 and sends `/api/*` to an API Gateway HTTP API. Because everything is first-party, the cookie works with `SameSite=Lax` and no CORS setup is needed.
-- **One Lambda (Node 22, TS) with a small router.** For this size of app it is simpler than one function per route.
+- **One Lambda (Node 26, TS) with a small router.** For this size of app it is simpler than one function per route. Pin `Runtime.NODEJS_26_X` (aws-cdk-lib 2.278 or later) rather than `NODEJS_LATEST`, which still points to Node 24. The runtime is supported until April 2029.
 - **Frontend: Vite + React.** It is familiar, and the build output is static files.
 - **Cognito user pool with Google as identity provider and managed login.** It is serverless and gives JWTs. The `organisers` group is assigned by hand with the CLI.
 - **Two auth paths in the Lambda.** A request is authenticated either by a Cognito JWT in the `Authorization` header, verified with `aws-jwt-verify`, or by the `vs_session` cookie. One middleware turns either into `{volunteerId, name, isOrganiser}`. An API Gateway JWT authorizer cannot accept the cookie path, so the Lambda verifies both.
