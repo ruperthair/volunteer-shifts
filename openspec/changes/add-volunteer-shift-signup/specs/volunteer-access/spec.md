@@ -43,3 +43,10 @@ Only organisers SHALL be able to manage shifts, invite links and other people's 
 #### Scenario: Volunteer tries an organiser action
 - **WHEN** a volunteer calls an organiser API
 - **THEN** the request is rejected with 403
+
+### Requirement: Site address
+The installer MAY give the instance its own domain at deploy time. The app SHALL then be served over HTTPS at that domain, and social sign-in SHALL return there. Without one, the app SHALL be served at its CloudFront address.
+
+#### Scenario: Own domain
+- **WHEN** an instance is deployed with its own domain
+- **THEN** volunteers open the app at that domain and come back to it after social sign-in

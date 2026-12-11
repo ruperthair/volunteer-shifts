@@ -14,6 +14,7 @@ Small groups often run volunteer rotas in spreadsheets or chat threads. People d
 - Social-login volunteers with an email address can opt in to emailed calendar invites. Each invite covers the whole shift, lists the chosen sub-options, has reminders 1 day and 2 hours before, and is updated or cancelled when things change.
 - Each instance has one time zone, set at deploy time, for entering and showing all times.
 - Volunteers can delete their own data.
+- Optionally, the instance's own domain. When its Route 53 zone is in the same account, the deploy creates every DNS record needed.
 - Serverless AWS deployment with CDK.
 
 Out of scope: Bluesky and other non-OIDC logins (a possible later change), email other than calendar invites, SMS, recurring shifts, multiple organisations, and personal data beyond a display name (plus email, for volunteers who opt in to invites).

@@ -3,10 +3,13 @@ import { CfnStage, HttpApi } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import * as cf from 'aws-cdk-lib/aws-cloudfront';
 import { HttpOrigin, S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
+import { Certificate } from 'aws-cdk-lib/aws-certificatemanager';
 import { AttributeType, BillingMode, ProjectionType, StreamViewType, Table } from 'aws-cdk-lib/aws-dynamodb';
 import { FilterCriteria, FilterRule, Runtime, StartingPosition } from 'aws-cdk-lib/aws-lambda';
 import { DynamoEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
+import { AaaaRecord, ARecord, PublicHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53';
+import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
 import { BlockPublicAccess, Bucket } from 'aws-cdk-lib/aws-s3';
 import { BucketDeployment, Source } from 'aws-cdk-lib/aws-s3-deployment';
 import { EmailIdentity, Identity } from 'aws-cdk-lib/aws-ses';
@@ -20,8 +23,11 @@ const root = new URL('../../', import.meta.url).pathname;
 export class ShiftsStack extends Stack {
   readonly distributionArn: string;
 
-  constructor(scope: Construct, id: string, config: DeployConfig, webAclArn: string, props?: StackProps) {
+  constructor(scope: Construct, id: string, config: DeployConfig, webAclArn: string, certificateArn?: string, props?: StackProps) {
     super(scope, id, props);
+    const zone = config.hostedZoneId
+      ? PublicHostedZone.fromPublicHostedZoneAttributes(this, 'Zone', { hostedZoneId: config.hostedZoneId, zoneName: config.hostedZoneName! })
+      : undefined;
 
     const table = new Table(this, 'Table', {
       partitionKey: { name: 'pk', type: AttributeType.STRING },
@@ -62,6 +68,10 @@ export class ShiftsStack extends Stack {
 
     const distribution = new cf.Distribution(this, 'Cdn', {
       defaultRootObject: 'index.html',
+      ...(config.siteDomain && certificateArn && {
+        domainNames: [config.siteDomain],
+        certificate: Certificate.fromCertificateArn(this, 'Cert', certificateArn),
+      }),
       webAclId: webAclArn,
       defaultBehavior: {
         origin: S3BucketOrigin.withOriginAccessControl(bucket),
@@ -79,7 +89,14 @@ export class ShiftsStack extends Stack {
       },
     });
 
-    const auth = new Auth(this, 'Auth', config, `https://${distribution.distributionDomainName}`);
+    if (zone && config.siteDomain) {
+      const target = RecordTarget.fromAlias(new CloudFrontTarget(distribution));
+      new ARecord(this, 'SiteA', { zone, recordName: config.siteDomain, target });
+      new AaaaRecord(this, 'SiteAaaa', { zone, recordName: config.siteDomain, target });
+    }
+    const cloudfrontUrl = `https://${distribution.distributionDomainName}`;
+    const siteUrl = config.siteDomain ? `https://${config.siteDomain}` : cloudfrontUrl;
+    const auth = new Auth(this, 'Auth', config, [...new Set([siteUrl, cloudfrontUrl])]);
     fn.addEnvironment('USER_POOL_ID', auth.userPool.userPoolId);
     fn.addEnvironment('CLIENT_ID', auth.client.userPoolClientId);
     fn.addEnvironment('COGNITO_DOMAIN', auth.domainUrl);
@@ -95,7 +112,10 @@ export class ShiftsStack extends Stack {
 
     // Calendar invites: SES sends what the mailer builds from the table's stream.
     if (!config.emailFrom.endsWith(`@${config.emailDomain}`)) throw new Error('config/deploy.json: emailFrom must be an address at emailDomain');
-    const identity = new EmailIdentity(this, 'MailDomain', { identity: Identity.domain(config.emailDomain) });
+    // With a hosted zone, SES's construct writes the DKIM CNAMEs and the MAIL FROM MX and SPF records itself.
+    const identity = new EmailIdentity(this, 'MailDomain', zone
+      ? { identity: Identity.publicHostedZone(zone), mailFromDomain: `bounce.${config.emailDomain}` }
+      : { identity: Identity.domain(config.emailDomain) });
     const mailer = new NodejsFunction(this, 'Mailer', {
       entry: `${root}api/src/mailer-handler.ts`,
       runtime: Runtime.NODEJS_26_X,
@@ -114,11 +134,11 @@ export class ShiftsStack extends Stack {
         FilterCriteria.filter({ dynamodb: { Keys: { sk: { S: FilterRule.isEqual('SHIFT') } } } }),
       ],
     }));
-    identity.dkimRecords.forEach((r, i) => new CfnOutput(this, `Dkim${i + 1}`, { value: `${r.name} CNAME ${r.value}` }));
+    if (!zone) identity.dkimRecords.forEach((r, i) => new CfnOutput(this, `Dkim${i + 1}`, { value: `${r.name} CNAME ${r.value}` }));
 
     this.distributionArn = distribution.distributionArn;
     new CfnOutput(this, 'UserPoolId', { value: auth.userPool.userPoolId });
     new CfnOutput(this, 'IdpRedirectUri', { value: `${auth.domainUrl}/oauth2/idpresponse` });
-    new CfnOutput(this, 'Url', { value: `https://${distribution.distributionDomainName}` });
+    new CfnOutput(this, 'Url', { value: siteUrl });
   }
 }

@@ -32,4 +32,5 @@
 ## 6. Ship
 
 - [x] 6.1 WAF rate rule on `/api/join` and API throttling. Verify that the rule appears in the synthesised template.
-- [ ] 6.2 README: one-paragraph overview, deploy steps (choosing providers, registering OAuth apps with Google, Microsoft and Apple, the shared provider secret, registering the Apple private relay domain, SES domain and production access, subscribing to the CloudFront Free plan, `cdk deploy`, adding an organiser), and notes on how calendar apps handle reminders. Verify by deploying fresh in a clean account by following it.
+- [ ] 6.2 README: one-paragraph overview, deploy steps (choosing providers, registering OAuth apps with Google, Microsoft and Apple, the shared provider secret, registering the Apple private relay domain, SES domain and production access, subscribing to the CloudFront Free plan, the optional hosted zone and site domain, `cdk deploy`, adding an organiser), and notes on how calendar apps handle reminders. Verify by deploying fresh in a clean account by following it.
+- [ ] 6.3 Optional hosted zone and site domain: certificate in the edge stack, alias records, SES DKIM and MAIL FROM records, and the zone added to the plan. Verify with synth tests with and without a zone, and on the deployed site that it loads at its own domain, sign-in returns there and SES shows the domain verified.

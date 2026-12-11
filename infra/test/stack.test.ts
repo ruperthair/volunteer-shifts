@@ -1,12 +1,14 @@
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { loadConfig, type DeployConfig } from '../lib/config.ts';
+import type { DeployConfig } from '../lib/config.ts';
 import { buildApp } from '../lib/app.ts';
 
+// Example values only, so tests never depend on (or print) an installer's own config/deploy.json.
 const base: DeployConfig = {
-  ...loadConfig(),
-  googleClientId: 'g', microsoftClientId: 'm', appleServicesId: 'a', appleTeamId: 't', appleKeyId: 'k',
+  region: 'eu-west-2', timeZone: 'Europe/London', socialProviders: ['google', 'microsoft'],
+  providerSecretName: 'volunteer-shifts/providers', cognitoDomainPrefix: 'shifts-test',
+  emailDomain: 'example.org', emailFrom: 'shifts@example.org', googleClientId: 'g', microsoftClientId: 'm', appleServicesId: 'a', appleTeamId: 't', appleKeyId: 'k',
 };
 const stacks = (over: Partial<DeployConfig> = {}) => buildApp({ ...base, ...over });
 const synth = (over: Partial<DeployConfig> = {}) => Template.fromStack(stacks(over).main);
@@ -97,4 +99,40 @@ test('WAF rate rule on /api/join, at most 5 rules, no rule groups; API stage thr
   assert.equal(rate.ScopeDownStatement.ByteMatchStatement.SearchString, '/api/join');
   assert.deepEqual(acl.Properties.Rules[0].Action, { Block: {} });
   t.hasResourceProperties('AWS::ApiGatewayV2::Stage', { DefaultRouteSettings: { ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 } });
+});
+
+const zoned = { hostedZoneId: 'Z0EXAMPLE', hostedZoneName: 'example.org', siteDomain: 'shifts.example.org' };
+
+test('with a hosted zone: certificate, alias records, DKIM and MAIL FROM records, zone on the plan', () => {
+  const { edge, main, plan } = stacks(zoned);
+  Template.fromStack(edge).hasResourceProperties('AWS::CertificateManager::Certificate', {
+    DomainName: 'shifts.example.org',
+    DomainValidationOptions: [{ DomainName: 'shifts.example.org', HostedZoneId: 'Z0EXAMPLE' }],
+  });
+  const t = Template.fromStack(main);
+  t.hasResourceProperties('AWS::CloudFront::Distribution', { DistributionConfig: Match.objectLike({ Aliases: ['shifts.example.org'] }) });
+  for (const type of ['A', 'AAAA']) t.hasResourceProperties('AWS::Route53::RecordSet', { Name: 'shifts.example.org.', Type: type, HostedZoneId: 'Z0EXAMPLE' });
+  assert.equal(Object.values(t.findResources('AWS::Route53::RecordSet', { Properties: { Type: 'CNAME' } })).length, 3);
+  t.hasResourceProperties('AWS::Route53::RecordSet', { Name: 'bounce.example.org.', Type: 'MX' });
+  t.hasResourceProperties('AWS::Route53::RecordSet', { Name: 'bounce.example.org.', Type: 'TXT', ResourceRecords: ['"v=spf1 include:amazonses.com ~all"'] });
+  t.hasResourceProperties('AWS::SES::EmailIdentity', { MailFromAttributes: { MailFromDomain: 'bounce.example.org' } });
+  t.hasResourceProperties('AWS::Cognito::UserPoolClient', { CallbackURLs: Match.arrayWith(['https://shifts.example.org/']) });
+  assert.deepEqual(Object.keys(t.toJSON().Outputs).filter((k) => k.startsWith('Dkim')), []);
+  const [sub] = Object.values(Template.fromStack(plan).findResources('AWS::PricingPlanManager::Subscription')) as any[];
+  assert.equal(sub.Properties.ResourceArns.length, 3);
+  assert.match(JSON.stringify(sub.Properties.ResourceArns[2]), /route53:::hostedzone\/Z0EXAMPLE/);
+});
+
+test('without a zone: no DNS records or certificate, DKIM records are outputs', () => {
+  const { edge, main } = stacks();
+  Template.fromStack(edge).resourceCountIs('AWS::CertificateManager::Certificate', 0);
+  const t = Template.fromStack(main);
+  t.resourceCountIs('AWS::Route53::RecordSet', 0);
+  assert.equal(Object.keys(t.toJSON().Outputs).filter((k) => k.startsWith('Dkim')).length, 3);
+});
+
+test('DNS settings must fit together', () => {
+  assert.throws(() => stacks({ siteDomain: 'shifts.example.org' }), /siteDomain needs/);
+  assert.throws(() => stacks({ ...zoned, siteDomain: 'shifts.example.com' }), /inside the hosted zone/);
+  assert.throws(() => stacks({ ...zoned, emailDomain: 'mail.example.org' }), /emailDomain must be the zone name/);
 });

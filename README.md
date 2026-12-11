@@ -12,6 +12,8 @@ You need an AWS account on a paid plan (the CloudFront Free plan isn't available
    - `timeZone`: the IANA zone for all times, such as `Europe/London`.
    - `cognitoDomainPrefix`: a globally unique prefix. Sign-in runs at `https://<prefix>.auth.<region>.amazoncognito.com`.
    - `emailDomain` and `emailFrom`: the domain that sends calendar invites, and an address at that domain.
+   - Optional, if the domain's Route 53 hosted zone is in the account you deploy to: `hostedZoneId` and `hostedZoneName`. The stack then creates every DNS record itself: SES's DKIM records, MX and SPF records for a `bounce.` MAIL FROM subdomain and, with `siteDomain`, the certificate and the site's address records. `emailDomain` must be the zone name. The Free plan then also covers the zone.
+   - Optional, with a hosted zone: `siteDomain`, such as `shifts.example.org`, to serve the app at its own address instead of `*.cloudfront.net`.
 
    Each provider redirects back to Cognito at `https://<prefix>.auth.<region>.amazoncognito.com/oauth2/idpresponse`. You need this URL in the next step.
 2. **Register OAuth apps.** Put each client id in `config/deploy.json`, and keep each secret for step 3.
@@ -32,9 +34,9 @@ You need an AWS account on a paid plan (the CloudFront Free plan isn't available
    npx cdk bootstrap aws://<account-id>/eu-west-2 aws://<account-id>/us-east-1
    npx cdk deploy --all
    ```
-   This deploys `VolunteerShiftsEdge`, then `VolunteerShifts`, then `VolunteerShiftsPlan`. The `VolunteerShifts` outputs give the site `Url`, the `UserPoolId` and three `Dkim` CNAME records.
+   This deploys `VolunteerShiftsEdge`, then `VolunteerShifts`, then `VolunteerShiftsPlan`. The `VolunteerShifts` outputs give the site `Url` and the `UserPoolId`. Without a hosted zone, they also give three `Dkim` CNAME records.
 5. **CloudFront Free plan.** The `VolunteerShiftsPlan` stack subscribes the distribution and its web ACL to the Free flat-rate plan (`AWS::PricingPlanManager::Subscription`). Check that the CloudFront console shows the distribution on the Free plan. To keep it eligible, use only AWS-managed cache and origin request policies, add no WAF rule groups and keep to at most five WAF rules.
-6. **SES.** Add the three `Dkim` CNAME records to your domain's DNS and wait until the identity shows as verified in the SES console. New accounts are in the SES sandbox, which only sends to verified addresses. Request production access in the SES console (Account dashboard → Request production access) and describe the use as transactional calendar invites to volunteers who opt in.
+6. **SES.** Without a hosted zone, add the three `Dkim` CNAME records to your domain's DNS. Either way, wait until the identity shows as verified in the SES console. New accounts are in the SES sandbox, which only sends to verified addresses. Request production access in the SES console (Account dashboard → Request production access) and describe the use as transactional calendar invites to volunteers who opt in.
 7. **Apple private relay** (only if Apple is enabled). Volunteers who hide their email get an `@privaterelay.appleid.com` address. That relay accepts mail only from registered senders. In the Apple developer portal, go to Certificates, Identifiers & Profiles → Services → Sign in with Apple for Email Communication. Register `emailDomain` and the `emailFrom` address there. SES's DKIM records meet Apple's SPF/DKIM check.
 8. **Add an organiser.** The person signs in once. Then find their username and add them to the group:
    ```sh

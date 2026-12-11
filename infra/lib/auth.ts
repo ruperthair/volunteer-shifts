@@ -14,7 +14,7 @@ export class Auth extends Construct {
   readonly client: cognito.UserPoolClient;
   readonly domainUrl: string;
 
-  constructor(scope: Construct, id: string, config: DeployConfig, siteUrl: string) {
+  constructor(scope: Construct, id: string, config: DeployConfig, siteUrls: string[]) {
     super(scope, id);
     const required = (key: keyof DeployConfig, p: Provider) => {
       const v = config[key];
@@ -78,8 +78,8 @@ export class Auth extends Construct {
       oAuth: {
         flows: { authorizationCodeGrant: true },
         scopes: [cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL, cognito.OAuthScope.PROFILE],
-        callbackUrls: [`${siteUrl}/`],
-        logoutUrls: [`${siteUrl}/`],
+        callbackUrls: siteUrls.map((u) => `${u}/`),
+        logoutUrls: siteUrls.map((u) => `${u}/`),
       },
     });
     idps.forEach((idp) => this.client.node.addDependency(idp));
