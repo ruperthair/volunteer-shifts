@@ -48,4 +48,4 @@
 - [ ] 7.6 Web: error messages for failed actions, picks resynced after reload, no negative places, join link while signed in explained, sub-option times both-or-neither, live "match device" theme, meta description, noscript and favicon. Verify with a build and by hand.
 - [x] 7.7 README: Microsoft personal accounts usually can't opt in to invites, and the WAF limit.
 - [ ] 7.8 Invite links show who created them, by current name, and any organiser can still revoke any link. Verify with tests and on the deployed site.
-- [ ] 7.9 People list for organisers: everyone, organisers included, with how and when they joined and upcoming sign-ups; no emails. Verify with tests and on the deployed site.
+- [x] 7.9 People list for organisers: everyone, organisers included, with how and when they joined and upcoming sign-ups; no emails. Verify with tests and on the deployed site.
