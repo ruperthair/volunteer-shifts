@@ -26,7 +26,7 @@ export class EdgeStack extends Stack {
         name: 'RateLimitPerIp',
         priority: 0,
         action: { block: {} },
-        statement: { rateBasedStatement: { limit: 300, evaluationWindowSec: 300, aggregateKeyType: 'IP' } },
+        statement: { rateBasedStatement: { limit: 2000, evaluationWindowSec: 300, aggregateKeyType: 'IP' } },
         visibilityConfig: { cloudWatchMetricsEnabled: true, metricName: 'rateLimitPerIp', sampledRequestsEnabled: true },
       }],
     });

@@ -96,7 +96,7 @@ test('WAF per-IP rate rule, at most 5 rules, no rule groups; API stage throttled
   assert.ok(acl.Properties.Rules.length <= 5);
   assert.ok(!JSON.stringify(acl).includes('RuleGroup'));
   const rate = acl.Properties.Rules[0].Statement.RateBasedStatement;
-  assert.deepEqual(rate, { Limit: 300, EvaluationWindowSec: 300, AggregateKeyType: 'IP' }); // no scope-down: the Free plan refuses path matching
+  assert.deepEqual(rate, { Limit: 2000, EvaluationWindowSec: 300, AggregateKeyType: 'IP' }); // no scope-down: the Free plan refuses path matching
   assert.deepEqual(acl.Properties.Rules[0].Action, { Block: {} });
   t.hasResourceProperties('AWS::ApiGatewayV2::Stage', { DefaultRouteSettings: { ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 } });
 });
@@ -157,4 +157,17 @@ test('mailer: failed records go to a queue, partial batch failures, narrow table
   const actions = JSON.stringify(policies.map(([, p]: any) => p.Properties.PolicyDocument.Statement.map((x: any) => x.Action)));
   for (const a of ['dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:UpdateItem']) assert.ok(actions.includes(a), a);
   for (const a of ['dynamodb:PutItem', 'dynamodb:DeleteItem', 'dynamodb:BatchWriteItem', 'dynamodb:Scan']) assert.ok(!actions.includes(a), a);
+});
+
+test('both behaviours send the AWS-managed security headers', () => {
+  const dist = synth().findResources('AWS::CloudFront::Distribution');
+  const cfg: any = Object.values(dist)[0];
+  const behaviours = [cfg.Properties.DistributionConfig.DefaultCacheBehavior, ...cfg.Properties.DistributionConfig.CacheBehaviors];
+  for (const b of behaviours) assert.equal(b.ResponseHeadersPolicyId, '67f7725c-6f97-4210-82d7-5512b31e9d03'); // Managed-SecurityHeadersPolicy
+});
+
+test('a bad region or time zone fails at synth, not at run time', () => {
+  for (const bad of [{ region: 'london' }, { timeZone: 'Europe/Lundon' }, { timeZone: 'GMT+1' }])
+    assert.throws(() => buildApp({ ...base, ...bad }), /not an? (AWS region|time zone)/);
+  assert.doesNotThrow(() => buildApp({ ...base, timeZone: 'UTC' }));
 });

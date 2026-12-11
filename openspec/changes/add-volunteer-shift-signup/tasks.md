@@ -44,7 +44,7 @@
 - [x] 7.2 Reject duplicate sub-option ids in one edit (400), and escape backslashes in `.ics` text. Verify with tests.
 - [x] 7.3 Mailer: SQS on-failure destination, partial batch failure reporting, longer timeout, and no cancellation for an in-progress shift anonymised by "delete my data". Verify with tests and a synth assertion.
 - [x] 7.4 Bounded upcoming-shifts query, DynamoDB point-in-time recovery, and narrower table permissions for the mailer. Verify with tests and synth assertions.
-- [ ] 7.5 Edge and infra hardening: per-IP WAF limit 2000, AWS-managed security headers policy, `timeZone` and `region` checked at synth, Windows-safe paths. Verify with synth tests.
+- [x] 7.5 Edge and infra hardening: per-IP WAF limit 2000, AWS-managed security headers policy, `timeZone` and `region` checked at synth, Windows-safe paths. Verify with synth tests.
 - [ ] 7.6 Web: error messages for failed actions, picks resynced after reload, no negative places, join link while signed in explained, sub-option times both-or-neither, live "match device" theme, meta description, noscript and favicon. Verify with a build and by hand.
-- [ ] 7.7 README: Microsoft personal accounts usually can't opt in to invites, and the WAF limit.
+- [x] 7.7 README: Microsoft personal accounts usually can't opt in to invites, and the WAF limit.
 

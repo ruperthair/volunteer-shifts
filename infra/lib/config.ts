@@ -23,9 +23,18 @@ export interface DeployConfig {
   siteDomain?: string;
 }
 
+const fail = (m: string): never => { throw new Error(`config/deploy.json: ${m}`); };
+
+/** Checks values that would otherwise only fail at run time: the region and the time zone. */
+export function checkBasics(c: DeployConfig) {
+  if (!/^[a-z]{2}(-gov)?-[a-z]+-\d$/.test(c.region ?? '')) fail(`"${c.region}" is not an AWS region name, like eu-west-2`);
+  try { new Intl.DateTimeFormat('en', { timeZone: c.timeZone }); }
+  catch { fail(`"${c.timeZone}" is not a time zone name, like Europe/London`); }
+  if (!c.timeZone?.includes('/') && c.timeZone !== 'UTC') fail(`"${c.timeZone}" is not a time zone name, like Europe/London`);
+}
+
 /** Checks the optional DNS settings fit together. */
 export function checkDns(c: DeployConfig) {
-  const fail = (m: string) => { throw new Error(`config/deploy.json: ${m}`); };
   if (!!c.hostedZoneId !== !!c.hostedZoneName) fail('hostedZoneId and hostedZoneName go together');
   if (c.siteDomain && !c.hostedZoneName) fail('siteDomain needs hostedZoneId and hostedZoneName');
   const zone = c.hostedZoneName;
