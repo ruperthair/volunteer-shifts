@@ -9,7 +9,7 @@ import { FilterCriteria, FilterRule, Runtime, StartingPosition } from 'aws-cdk-l
 import { DynamoEventSource, SqsDlq } from 'aws-cdk-lib/aws-lambda-event-sources';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
-import { AaaaRecord, ARecord, CnameRecord, type IHostedZone, MxRecord, PublicHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53';
+import { AaaaRecord, ARecord, CnameRecord, type IHostedZone, MxRecord, PublicHostedZone, RecordTarget, TxtRecord } from 'aws-cdk-lib/aws-route53';
 import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
 import { BlockPublicAccess, Bucket } from 'aws-cdk-lib/aws-s3';
 import { BucketDeployment, Source } from 'aws-cdk-lib/aws-s3-deployment';
@@ -126,16 +126,16 @@ export class ShiftsStack extends Stack {
     const identity = new EmailIdentity(this, 'MailDomain', zone
       ? { identity: Identity.publicHostedZone(zone), mailFromDomain: `bounce.${config.emailDomain}` }
       : { identity: Identity.domain(config.emailDomain) });
-    const replies = zone && config.siteDomain ? this.discardReplies(zone, config.siteDomain) : undefined;
-    const organizerName = config.organisationName ? `${config.organisationName} volunteer shifts` : 'Volunteer shifts';
+    // With a site domain, emails come from an address there that discards replies; otherwise from emailFrom.
+    const sender = zone && config.siteDomain ? this.discardReplies(zone, config.siteDomain) : config.emailFrom;
+    const senderName = config.emailFromName ?? config.organisationName ?? '';
     const mailer = new NodejsFunction(this, 'Mailer', {
       entry: `${root}api/src/mailer-handler.ts`,
       logGroup: new LogGroup(this, 'MailerLogs', { retention: RetentionDays.ONE_MONTH, removalPolicy: RemovalPolicy.DESTROY }),
       runtime: Runtime.NODEJS_26_X,
       timeout: Duration.minutes(5), // a shift edit fans out to all its sign-ups in one record
       environment: {
-        TABLE_NAME: table.tableName, TIME_ZONE: config.timeZone, EMAIL_FROM: config.emailFrom,
-        ORGANIZER: replies ?? config.emailFrom, ORGANIZER_NAME: organizerName,
+        TABLE_NAME: table.tableName, TIME_ZONE: config.timeZone, EMAIL_FROM: sender, EMAIL_FROM_NAME: senderName,
       },
     });
     // Reads shifts and sign-ups, and bumps sign-ups on fan-out; nothing else.
@@ -146,7 +146,7 @@ export class ShiftsStack extends Stack {
     mailer.addToRolePolicy(new PolicyStatement({
       actions: ['ses:SendEmail', 'ses:SendRawEmail'],
       resources: [this.formatArn({ service: 'ses', resource: 'identity', resourceName: '*' })],
-      conditions: { StringEquals: { 'ses:FromAddress': config.emailFrom } },
+      conditions: { StringEquals: { 'ses:FromAddress': sender } },
     }));
     mailer.addEventSource(new DynamoEventSource(table, {
       startingPosition: StartingPosition.LATEST,
@@ -168,13 +168,17 @@ export class ShiftsStack extends Stack {
   }
 
   /**
-   * Calendar apps reply to an invite's organiser even when told not to (RSVP=FALSE), so the organiser is an address on
-   * the site's own domain whose mail SES accepts and discards: replies neither bounce nor reach anyone. Returns it.
+   * Calendar apps reply to an invite's organiser even when told not to (RSVP=FALSE), so emails and invites come from an
+   * address on the site's own domain whose mail SES accepts and discards: replies neither bounce nor reach anyone.
+   * Returns that address.
    */
   private discardReplies(zone: IHostedZone, domain: string) {
-    // Receiving needs a verified identity for the domain; its DKIM records go in the zone.
-    const id = new EmailIdentity(this, 'ReplyDomain', { identity: Identity.domain(domain) });
+    // A verified identity for sending and receiving: DKIM records, and a return path at bounce.<domain>.
+    const bounce = `bounce.${domain}`;
+    const id = new EmailIdentity(this, 'ReplyDomain', { identity: Identity.domain(domain), mailFromDomain: bounce });
     id.dkimRecords.forEach((r, i) => new CnameRecord(this, `ReplyDkim${i}`, { zone, recordName: r.name, domainName: r.value }));
+    new MxRecord(this, 'ReplyBounceMx', { zone, recordName: bounce, values: [{ priority: 10, hostName: `feedback-smtp.${this.region}.amazonses.com` }] });
+    new TxtRecord(this, 'ReplyBounceSpf', { zone, recordName: bounce, values: ['v=spf1 include:amazonses.com ~all'] });
     new MxRecord(this, 'ReplyMx', { zone, recordName: domain, values: [{ priority: 10, hostName: `inbound-smtp.${this.region}.amazonaws.com` }] });
     const rules = new ReceiptRuleSet(this, 'ReplyRules', {
       rules: [{ recipients: [domain], scanEnabled: false, actions: [new Stop()] }], // accept, store nothing, stop

@@ -16,10 +16,10 @@ export interface MailerDeps {
   db: DynamoDBDocumentClient;
   table: string;
   timeZone: string;
+  /** Sends the emails and is the invites' organiser, so calendar replies go here too. */
   from: string;
-  /** Where calendar replies go, and the name shown for it; defaults to `from`. */
-  organizer?: string;
-  organizerName?: string;
+  /** Shown instead of the address, in the inbox and in calendars. */
+  fromName?: string;
   send: (mail: Email) => Promise<void>;
   now: () => number;
 }
@@ -31,6 +31,10 @@ const details = (s: Record<string, any>) =>
   JSON.stringify([s.title, s.description, s.start, s.end, s.subs?.map((x: any) => [x.id, x.name, x.start, x.end])]);
 
 /** A calendar email: a text part and the iCalendar part that mail clients turn into an invite. */
+/** A From header: the name as an RFC 2047 encoded word, so any characters are safe. */
+export const fromHeader = (address: string, name?: string) =>
+  name ? `=?UTF-8?B?${Buffer.from(name).toString('base64')}?= <${address}>` : address;
+
 export function mime(from: string, inv: Invite, subject: string) {
   const b = `b-${randomUUID()}`;
   const ics = buildIcs(inv);
@@ -86,7 +90,7 @@ async function mailSignup(deps: MailerDeps, before?: Record<string, any>, after?
   const s = (after ?? before)!;
   if (Date.parse(s.end) <= deps.now()) return; // nothing to tell a calendar about a finished shift
   if (after?.deleted) return; // anonymised by "delete my data" while under way: the place stays taken, so no cancellation
-  const base = { uid: s.uid, timeZone: deps.timeZone, organizer: deps.organizer ?? deps.from, organizerName: deps.organizerName, stamp: new Date(deps.now()).toISOString() };
+  const base = { uid: s.uid, timeZone: deps.timeZone, organizer: deps.from, organizerName: deps.fromName, stamp: new Date(deps.now()).toISOString() };
   const when = (iso: string) => formatLocal(iso, deps.timeZone);
 
   if (after?.email && (!before?.email || before.seq !== after.seq)) {
@@ -98,13 +102,13 @@ async function mailSignup(deps: MailerDeps, before?: Record<string, any>, after?
       subs: shift.subs.filter((x) => after.subs.includes(x.id)),
     };
     const subject = `${before?.email ? 'Updated' : 'Shift'}: ${shift.title}, ${when(shift.start)}`;
-    await deps.send({ to: after.email, subject, raw: mime(deps.from, inv, subject) });
+    await deps.send({ to: after.email, subject, raw: mime(fromHeader(deps.from, deps.fromName), inv, subject) });
   } else if (before?.email && !after?.email) {
     const inv: Invite = {
       ...base, method: 'CANCEL', sequence: after ? after.seq : before.seq + 1, attendee: before.email,
       start: before.start, end: before.end, title: before.title, subs: [],
     };
     const subject = `Cancelled: ${before.title}, ${when(before.start)}`;
-    await deps.send({ to: before.email, subject, raw: mime(deps.from, inv, subject) });
+    await deps.send({ to: before.email, subject, raw: mime(fromHeader(deps.from, deps.fromName), inv, subject) });
   }
 }

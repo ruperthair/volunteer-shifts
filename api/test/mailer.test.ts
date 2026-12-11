@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import ICAL from 'ical.js';
 import { marshall } from '@aws-sdk/util-dynamodb';
-import { createMailer, type Email, type StreamRecord } from '../src/mailer.ts';
+import { createMailer, fromHeader, type Email, type StreamRecord } from '../src/mailer.ts';
 import { endpoint, organiser, setup, socialVolunteer } from './helpers.ts';
 
 const h = 3600_000;
@@ -160,4 +160,22 @@ test('deleting data while a shift is under way sends no cancellation for it, but
   clock.now = start + h; // "Now" is under way
   assert.equal((await call('DELETE', '/api/me', undefined, sam)).statusCode, 200);
   assert.deepEqual((await drain()).map((m) => m.subject.split(',')[0]), ['Cancelled: Later']);
+});
+
+test('the From header carries the display name safely, and the invite names the same sender as organiser', () => {
+  assert.equal(fromHeader('no-reply@shifts.example.org'), 'no-reply@shifts.example.org');
+  const h = fromHeader('no-reply@shifts.example.org', 'Café "Volunteers", shifts');
+  assert.match(h, /^=\?UTF-8\?B\?[A-Za-z0-9+/=]+\?= <no-reply@shifts\.example\.org>$/);
+  assert.equal(Buffer.from(h.split('?')[3], 'base64').toString(), 'Café "Volunteers", shifts');
+});
+
+test('sent emails come from the sender with its name, and name it as organiser', async () => {
+  const { deps } = await setup();
+  const sent: Email[] = [];
+  const mailer = createMailer({ ...deps, timeZone: 'Europe/London', from: 'no-reply@shifts.example.org', fromName: 'Example shifts', now: () => 0, send: async (m) => { sent.push(m); } });
+  await mailer([{ eventName: 'REMOVE', dynamodb: { SequenceNumber: '1', OldImage: marshall({ pk: 'SHIFT#s', sk: 'SIGNUP#v', uid: 'u', seq: 0, email: 'a@example.com', title: 'T', start: iso(h), end: iso(2 * h) }) } }]);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].raw, /^From: =\?UTF-8\?B\?[^?]+\?= <no-reply@shifts\.example\.org>\r\n/);
+  const ics = Buffer.from(sent[0].raw.split('method=CANCEL\r\nContent-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--')[0].replace(/\r\n/g, ''), 'base64').toString();
+  assert.match(ics, /ORGANIZER;CN="Example shifts":mailto:no-reply@shifts\.example\.org/);
 });

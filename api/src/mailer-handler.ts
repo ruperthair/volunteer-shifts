@@ -9,8 +9,7 @@ const mailer = createMailer({
   table: process.env.TABLE_NAME!,
   timeZone: process.env.TIME_ZONE!,
   from: process.env.EMAIL_FROM!,
-  organizer: process.env.ORGANIZER || undefined,
-  organizerName: process.env.ORGANIZER_NAME || undefined,
+  fromName: process.env.EMAIL_FROM_NAME || undefined,
   send: async ({ raw }) => { await ses.send(new SendEmailCommand({ Content: { Raw: { Data: Buffer.from(raw) } } })); },
   now: Date.now,
 });

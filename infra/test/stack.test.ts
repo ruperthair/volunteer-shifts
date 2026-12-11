@@ -82,7 +82,7 @@ test('mailer: Node 26, stream filtered to sign-ups and shifts, may send from the
       { Pattern: JSON.stringify({ dynamodb: { Keys: { sk: { S: ['SHIFT'] } } } }) },
     ] },
   });
-  t.hasResourceProperties('AWS::Lambda::Function', { Runtime: 'nodejs26.x', Environment: { Variables: Match.objectLike({ EMAIL_FROM: base.emailFrom }) } });
+  t.hasResourceProperties('AWS::Lambda::Function', { Runtime: 'nodejs26.x', Environment: { Variables: Match.objectLike({ EMAIL_FROM: base.emailFrom, EMAIL_FROM_NAME: '' }) } });
   // Any identity in the account (the SES sandbox checks the recipient's too), but only from the app's address.
   t.hasResourceProperties('AWS::IAM::Policy', {
     PolicyDocument: { Statement: Match.arrayWith([Match.objectLike({
@@ -185,7 +185,7 @@ test('the API may list the user pool for the people list, and nothing broader', 
   assert.ok(!JSON.stringify(cognito[0].Resource).includes('"*"'));
 });
 
-test('with a site domain, calendar replies go to an address there that SES accepts and discards', () => {
+test('with a site domain, emails and invites come from an address there that SES accepts and discards', () => {
   const t = synth({ ...zoned, organisationName: 'Example Food Bank' });
   t.hasResourceProperties('AWS::Route53::RecordSet', {
     Type: 'MX', Name: 'shifts.example.org.', ResourceRecords: ['10 inbound-smtp.eu-west-2.amazonaws.com'],
@@ -199,13 +199,20 @@ test('with a site domain, calendar replies go to an address there that SES accep
   assert.match(JSON.stringify(cr.Properties.Create), /setActiveReceiptRuleSet.*RuleSetName/);
   assert.equal(JSON.parse(cr.Properties.Delete).parameters?.RuleSetName, undefined); // deactivates on delete
   t.hasResourceProperties('AWS::Lambda::Function', { Environment: { Variables: Match.objectLike({
-    EMAIL_FROM: base.emailFrom, ORGANIZER: 'no-reply@shifts.example.org', ORGANIZER_NAME: 'Example Food Bank volunteer shifts',
+    EMAIL_FROM: 'no-reply@shifts.example.org', EMAIL_FROM_NAME: 'Example Food Bank',
   }) } });
+  t.hasResourceProperties('AWS::SES::EmailIdentity', { EmailIdentity: 'shifts.example.org', MailFromAttributes: { MailFromDomain: 'bounce.shifts.example.org' } });
+  t.hasResourceProperties('AWS::Route53::RecordSet', { Type: 'MX', Name: 'bounce.shifts.example.org.', ResourceRecords: ['10 feedback-smtp.eu-west-2.amazonses.com'] });
+  t.hasResourceProperties('AWS::Route53::RecordSet', { Type: 'TXT', Name: 'bounce.shifts.example.org.', ResourceRecords: ['"v=spf1 include:amazonses.com ~all"'] });
+  // The mailer may send only from that address.
+  t.hasResourceProperties('AWS::IAM::Policy', { PolicyDocument: { Statement: Match.arrayWith([Match.objectLike({ Condition: { StringEquals: { 'ses:FromAddress': 'no-reply@shifts.example.org' } } })]) } });
+  synth({ ...zoned, organisationName: 'Example Food Bank', emailFromName: 'Shifts desk' })
+    .hasResourceProperties('AWS::Lambda::Function', { Environment: { Variables: Match.objectLike({ EMAIL_FROM_NAME: 'Shifts desk' }) } });
 });
 
-test('without a site domain, invites use the From address as organiser and nothing receives mail', () => {
+test('without a site domain, emails come from emailFrom and nothing receives mail', () => {
   const t = synth();
   t.resourceCountIs('AWS::SES::ReceiptRuleSet', 0);
   t.resourceCountIs('Custom::AWS', 0);
-  t.hasResourceProperties('AWS::Lambda::Function', { Environment: { Variables: Match.objectLike({ ORGANIZER: base.emailFrom, ORGANIZER_NAME: 'Volunteer shifts' }) } });
+  t.hasResourceProperties('AWS::Lambda::Function', { Environment: { Variables: Match.objectLike({ EMAIL_FROM: base.emailFrom, EMAIL_FROM_NAME: '' }) } });
 });

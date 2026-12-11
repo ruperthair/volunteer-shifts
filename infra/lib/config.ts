@@ -21,8 +21,10 @@ export interface DeployConfig {
   hostedZoneName?: string;
   /** Optional own domain for the site, inside the hosted zone. */
   siteDomain?: string;
-  /** Shown on the privacy and terms pages, and as the calendar invites' organiser. */
+  /** Shown on the privacy and terms pages. */
   organisationName?: string;
+  /** Name the emails and invites come from; defaults to organisationName. */
+  emailFromName?: string;
 }
 
 const fail = (m: string): never => { throw new Error(`config/deploy.json: ${m}`); };

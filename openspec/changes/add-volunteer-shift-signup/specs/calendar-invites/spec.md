@@ -20,7 +20,7 @@ For each sign-up of an opted-in volunteer, the app SHALL email one calendar invi
 - **THEN** they receive one invite for 09:00–13:00 that lists both sub-options and has reminders 1 day and 2 hours before
 
 ### Requirement: Invite replies
-An invite SHALL name the organisation as its organiser. When the site has its own domain, replies that calendar apps send to the organiser (accept, decline) SHALL be accepted and discarded, never bounced or kept.
+Emails SHALL come from the same address that invites name as their organiser, with a display name taken only from the installer's configuration. When the site has its own domain, that address SHALL be on it, and replies sent to it (such as a calendar app's accept or decline) SHALL be accepted and discarded, never bounced or kept.
 
 #### Scenario: Volunteer accepts in Gmail
 - **WHEN** a volunteer clicks Yes on an invite in Gmail
