@@ -126,8 +126,10 @@ export class ShiftsStack extends Stack {
     const identity = new EmailIdentity(this, 'MailDomain', zone
       ? { identity: Identity.publicHostedZone(zone), mailFromDomain: `bounce.${config.emailDomain}` }
       : { identity: Identity.domain(config.emailDomain) });
-    // With a site domain, emails come from an address there that discards replies; otherwise from emailFrom.
-    const sender = zone && config.siteDomain ? this.discardReplies(zone, config.siteDomain) : config.emailFrom;
+    // With a site domain below the zone apex, emails come from an address there that discards replies; otherwise from
+    // emailFrom. At the apex, an MX record and catch-all rule would clash with, or swallow, the domain's own mail.
+    const replyDomain = zone && config.siteDomain && config.siteDomain !== config.hostedZoneName ? config.siteDomain : undefined;
+    const sender = zone && replyDomain ? this.discardReplies(zone, replyDomain) : config.emailFrom;
     const senderName = config.emailFromName ?? config.organisationName ?? '';
     const mailer = new NodejsFunction(this, 'Mailer', {
       entry: `${root}api/src/mailer-handler.ts`,

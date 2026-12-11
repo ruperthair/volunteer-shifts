@@ -94,7 +94,7 @@ async function mailSignup(deps: MailerDeps, before?: Record<string, any>, after?
   const when = (iso: string) => formatLocal(iso, deps.timeZone);
 
   if (after?.email && (!before?.email || before.seq !== after.seq)) {
-    const shift = (await deps.db.send(new GetCommand({ TableName: deps.table, Key: { pk: after.pk, sk: 'SHIFT' } }))).Item as Shift | undefined;
+    const shift = (await deps.db.send(new GetCommand({ TableName: deps.table, Key: { pk: after.pk, sk: 'SHIFT' }, ConsistentRead: true }))).Item as Shift | undefined;
     if (!shift) return;
     const inv: Invite = {
       ...base, method: 'REQUEST', sequence: after.seq, attendee: after.email,

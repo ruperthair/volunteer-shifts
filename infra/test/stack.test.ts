@@ -220,3 +220,12 @@ test('without a site domain, emails come from emailFrom and nothing receives mai
   t.resourceCountIs('Custom::AWS', 0);
   t.hasResourceProperties('AWS::Lambda::Function', { Environment: { Variables: Match.objectLike({ EMAIL_FROM: base.emailFrom, EMAIL_FROM_NAME: '' }) } });
 });
+
+test('a site at the zone apex leaves the domain mail alone and sends from emailFrom', () => {
+  const t = synth({ ...zoned, siteDomain: 'example.org' });
+  t.resourceCountIs('AWS::SES::ReceiptRuleSet', 0);
+  t.resourceCountIs('Custom::AWS', 0);
+  const mx = Object.values(t.findResources('AWS::Route53::RecordSet', { Properties: { Type: 'MX' } })).map((r: any) => r.Properties.Name);
+  assert.ok(!mx.includes('example.org.'), JSON.stringify(mx));
+  t.hasResourceProperties('AWS::Lambda::Function', { Environment: { Variables: Match.objectLike({ EMAIL_FROM: base.emailFrom }) } });
+});

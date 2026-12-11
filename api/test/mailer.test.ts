@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import ICAL from 'ical.js';
 import { marshall } from '@aws-sdk/util-dynamodb';
+import { queryAll } from '../src/db.ts';
 import { createMailer, fromHeader, type Email, type StreamRecord } from '../src/mailer.ts';
 import { endpoint, organiser, setup, socialVolunteer } from './helpers.ts';
 
@@ -178,4 +179,22 @@ test('sent emails come from the sender with its name, and name it as organiser',
   assert.match(sent[0].raw, /^From: =\?UTF-8\?B\?[^?]+\?= <no-reply@shifts\.example\.org>\r\n/);
   const ics = Buffer.from(sent[0].raw.split('method=CANCEL\r\nContent-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--')[0].replace(/\r\n/g, ''), 'base64').toString();
   assert.match(ics, /ORGANIZER;CN="Example shifts":mailto:no-reply@shifts\.example\.org/);
+});
+
+test('opting out cancels future invites and removes the email from past sign-ups too, without mailing about them', async () => {
+  const { call, clock, drain, deps } = await withMailer();
+  const org = organiser();
+  const start = Math.floor(clock.now / h) * h + 2 * h;
+  const soon = (await call('POST', '/api/shifts', { title: 'Soon', start: iso(start), end: iso(start + h), capacity: 2 }, org)).data;
+  const later = (await call('POST', '/api/shifts', { title: 'Later', start: iso(start + 48 * h), end: iso(start + 49 * h), capacity: 2 }, org)).data;
+  const sam = socialVolunteer('sam');
+  await call('PATCH', '/api/me', { invites: true }, sam);
+  for (const s of [soon, later]) await call('PUT', `/api/shifts/${s.id}/signup`, {}, sam);
+  await drain();
+  clock.now = start + 2 * h; // "Soon" has ended
+  await call('PATCH', '/api/me', { invites: false }, sam);
+  assert.deepEqual((await drain()).map((m) => m.subject.split(',')[0]), ['Cancelled: Later']);
+  const items = await queryAll(deps, { IndexName: 'gsi1', KeyConditionExpression: 'gsi1pk = :p', ExpressionAttributeValues: { ':p': 'VOL#sam' } });
+  assert.equal(items.filter((i) => String(i.sk).startsWith('SIGNUP#')).length, 2);
+  assert.ok(items.every((i) => !('email' in i)));
 });

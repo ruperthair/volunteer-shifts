@@ -69,3 +69,19 @@ test('duplicate sub-option ids in one edit are rejected', async () => {
   assert.equal(res.statusCode, 400);
   assert.match(res.data.error, /only once/);
 });
+
+test('a cancellation that keeps conflicting is a friendly 409, not a 500', async () => {
+  const { deps, call: plain, joinAs, clock } = await setup();
+  const s = clock.now + 24 * h;
+  const shift = (await plain('POST', '/api/shifts', { title: 'Market', start: iso(s), end: iso(s + 2 * h), capacity: 2 }, organiser())).data;
+  const ada = await joinAs('Ada');
+  await plain('PUT', `/api/shifts/${shift.id}/signup`, {}, ada);
+  const db = Object.create(deps.db);
+  db.send = async (cmd: any) => {
+    if (cmd.constructor.name === 'TransactWriteCommand') throw Object.assign(new Error('cancelled'), { name: 'TransactionCanceledException' });
+    return deps.db.send(cmd);
+  };
+  const res = await createApp({ ...deps, db })({ method: 'DELETE', path: `/api/shifts/${shift.id}/signup`, ...withCookie(ada), body: undefined });
+  assert.equal(res.statusCode, 409);
+  assert.match(JSON.parse(res.body!).error, /reload and try again/);
+});

@@ -14,6 +14,6 @@ export function buildApp(config: DeployConfig, app = new App()) {
     env: { account, region: config.region }, crossRegionReferences: true,
   });
   const plan = new PlanStack(app, 'VolunteerShiftsPlan', main.distributionArn, edge.webAcl.attrArn, config, { env: useast1, crossRegionReferences: true });
-  plan.addDependency(main);
+  plan.addStackDependency(main);
   return { app, edge, main, plan };
 }

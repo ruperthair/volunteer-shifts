@@ -140,7 +140,8 @@ export async function cancelSignup(deps: Deps, shiftId: string, volunteerId: str
       }));
       return json(200, { ok: true });
     } catch (e: any) {
-      if (e.name !== 'TransactionCanceledException' || attempt >= 2) throw e;
+      if (e.name !== 'TransactionCanceledException') throw e;
+      if (attempt >= 2) throw new HttpError(409, 'This sign-up changed while it was being cancelled. Please reload and try again.');
     }
   }
 }

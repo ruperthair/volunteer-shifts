@@ -44,11 +44,15 @@ export async function updateMe(deps: Deps, caller: Caller, req: Req) {
         TableName: deps.table,
         Key: { pk: s.pk, sk: s.sk },
         ConditionExpression: 'attribute_exists(pk)',
-        ...(future && invites !== caller.invites
-          ? invites
-            ? { UpdateExpression: 'SET #n = :n, email = :e, seq = seq + :one', ExpressionAttributeValues: { ':n': name, ':e': email, ':one': 1 } }
-            : { UpdateExpression: 'SET #n = :n, seq = seq + :one REMOVE email', ExpressionAttributeValues: { ':n': name, ':one': 1 } }
-          : { UpdateExpression: 'SET #n = :n', ExpressionAttributeValues: { ':n': name } }),
+        // Opting in copies the email onto future sign-ups; opting out removes it from all of them. Only future ones
+        // bump seq, which makes the mailer send an invite or a cancellation.
+        ...(invites !== caller.invites && invites && future
+          ? { UpdateExpression: 'SET #n = :n, email = :e, seq = seq + :one', ExpressionAttributeValues: { ':n': name, ':e': email, ':one': 1 } }
+          : invites !== caller.invites && !invites
+            ? future
+              ? { UpdateExpression: 'SET #n = :n, seq = seq + :one REMOVE email', ExpressionAttributeValues: { ':n': name, ':one': 1 } }
+              : { UpdateExpression: 'SET #n = :n REMOVE email', ExpressionAttributeValues: { ':n': name } }
+            : { UpdateExpression: 'SET #n = :n', ExpressionAttributeValues: { ':n': name } }),
         ExpressionAttributeNames: { '#n': 'name' },
       })).catch((e) => { if (e.name !== 'ConditionalCheckFailedException') throw e; });
     }
