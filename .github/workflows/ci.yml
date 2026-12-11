@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 20
     services:
       dynamodb:
-        image: amazon/dynamodb-local:latest # runs in memory by default
+        image: amazon/dynamodb-local:3.3.2 # runs in memory by default; Dependabot doesn't update service images
         ports: ['8000:8000']
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +34,7 @@ jobs:
         run: npx -y @fission-ai/openspec@2.3.0 validate --all --strict
       - name: Browser tests
         run: |
+          npm run typecheck -w e2e
           npx -w e2e playwright install --with-deps chromium
           npm run e2e
       - uses: actions/upload-artifact@v4

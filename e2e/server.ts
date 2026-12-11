@@ -3,14 +3,15 @@
 // Test-only routes under /__test/ issue signed sign-in tokens and show the outbox. Never deployed.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createApp } from '../api/src/app.ts';
 import { createMailer, type Email } from '../api/src/mailer.ts';
 import { idToken, setup, streamPump } from '../api/test/helpers.ts';
 
 const port = Number(process.env.PORT ?? 4173);
-const dist = new URL('../web/dist/', import.meta.url).pathname;
+const dist = fileURLToPath(new URL('../web/dist/', import.meta.url)); // ends with the path separator
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json',
 };
@@ -55,7 +56,7 @@ const testRoutes: Record<string, (q: URLSearchParams) => unknown> = {
 };
 
 createServer(async (req, res) => {
-  const url = new URL(req.url ?? '/', `http://localhost:${port}`);
+  const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
   try {
     if (url.pathname.startsWith('/__test/')) {
       const route = testRoutes[url.pathname.slice('/__test/'.length)];
@@ -74,11 +75,11 @@ createServer(async (req, res) => {
     }
     // Static files, falling back to the app's index.html, as the S3 origin and CloudFront error pages do.
     const file = normalize(join(dist, url.pathname));
-    const safe = file.startsWith(dist) && extname(file) ? file : join(dist, 'index.html');
+    const safe = file.startsWith(dist.endsWith(sep) ? dist : dist + sep) && extname(file) ? file : join(dist, 'index.html');
     const data = await readFile(safe).catch(() => readFile(join(dist, 'index.html')));
     res.writeHead(200, { 'content-type': types[extname(safe)] ?? 'application/octet-stream' }).end(data);
   } catch (e) {
     console.error(e);
     res.writeHead(500).end();
   }
-}).listen(port, () => console.log(`e2e server on http://localhost:${port}`));
+}).listen(port, '127.0.0.1', () => console.log(`e2e server on http://127.0.0.1:${port}`));

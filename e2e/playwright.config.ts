@@ -6,6 +6,6 @@ export default defineConfig({
   workers: 1, // one shared table and outbox
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: 'http://localhost:4173', trace: 'retain-on-failure', timezoneId: 'Europe/London' },
-  webServer: { command: 'node server.ts', url: 'http://localhost:4173/api/health', reuseExistingServer: !process.env.CI, stdout: 'pipe' },
+  use: { baseURL: 'http://127.0.0.1:4173', trace: 'retain-on-failure', timezoneId: 'Europe/London' },
+  webServer: { command: 'node server.ts', url: 'http://127.0.0.1:4173/api/health', reuseExistingServer: !process.env.CI, stdout: 'pipe' },
 });
