@@ -5,11 +5,13 @@
   "workspaces": [
     "api",
     "web",
-    "infra"
+    "infra",
+    "e2e"
   ],
   "scripts": {
     "build": "npm run build -w api -w web -w infra",
-    "test": "npm test -w api -w web -w infra"
+    "test": "npm test -w api -w web -w infra",
+    "e2e": "npm test -w e2e"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
