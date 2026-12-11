@@ -176,7 +176,8 @@ export class ShiftsStack extends Stack {
     // A verified identity for sending and receiving: DKIM records, and a return path at bounce.<domain>.
     const bounce = `bounce.${domain}`;
     const id = new EmailIdentity(this, 'ReplyDomain', { identity: Identity.domain(domain), mailFromDomain: bounce });
-    id.dkimRecords.forEach((r, i) => new CnameRecord(this, `ReplyDkim${i}`, { zone, recordName: r.name, domainName: r.value }));
+    // The names are full domain names CDK can't see at synth time; the trailing dot stops it appending the zone again.
+    id.dkimRecords.forEach((r, i) => new CnameRecord(this, `ReplyDkim${i}`, { zone, recordName: `${r.name}.`, domainName: r.value }));
     new MxRecord(this, 'ReplyBounceMx', { zone, recordName: bounce, values: [{ priority: 10, hostName: `feedback-smtp.${this.region}.amazonses.com` }] });
     new TxtRecord(this, 'ReplyBounceSpf', { zone, recordName: bounce, values: ['v=spf1 include:amazonses.com ~all'] });
     new MxRecord(this, 'ReplyMx', { zone, recordName: domain, values: [{ priority: 10, hostName: `inbound-smtp.${this.region}.amazonaws.com` }] });

@@ -192,6 +192,10 @@ test('with a site domain, emails and invites come from an address there that SES
   });
   t.hasResourceProperties('AWS::SES::EmailIdentity', { EmailIdentity: 'shifts.example.org' });
   assert.equal(Object.values(t.findResources('AWS::Route53::RecordSet')).filter((r: any) => r.Properties.Type === 'CNAME').length, 6); // DKIM: 3 per identity
+  // The reply domain's DKIM names come from SES at deploy time; the zone name must not be appended to them again.
+  const replyDkim = Object.entries(t.findResources('AWS::Route53::RecordSet')).filter(([k]) => k.startsWith('ReplyDkim')).map(([, r]: any) => r.Properties.Name);
+  assert.equal(replyDkim.length, 3);
+  for (const n of replyDkim) assert.deepEqual(n['Fn::Join'][1].at(-1), '.', JSON.stringify(n));
   t.hasResourceProperties('AWS::SES::ReceiptRule', {
     Rule: { Recipients: ['shifts.example.org'], ScanEnabled: false, Enabled: true, Actions: [{ StopAction: { Scope: 'RuleSet' } }] },
   });
