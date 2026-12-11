@@ -10,6 +10,38 @@ New project with nothing existing. The stack is fixed by `openspec/config.yaml`:
 
 **Non-Goals:** multi-tenancy, offline support, a high-traffic design.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    U(["Browser"])
+    G(["Google"])
+    CAL(["Volunteer's inbox / calendar"])
+
+    subgraph AWS
+        CF["CloudFront"]
+        S3["S3<br/>React SPA"]
+        API["API Gateway<br/>HTTP API"]
+        L["API Lambda<br/>Node 26"]
+        DB[("DynamoDB<br/>single table")]
+        COG["Cognito<br/>user pool + managed login"]
+        M["Mailer Lambda"]
+        SES["SES"]
+        WAF["WAF<br/>rate limit /api/join"]
+    end
+
+    U --> CF
+    WAF -.- CF
+    CF -- "/*" --> S3
+    CF -- "/api/*" --> API --> L
+    L <--> DB
+    U -- "social login" --> COG <--> G
+    L -. "verify JWT" .-> COG
+    DB -- "stream" --> M --> SES -- ".ics invite" --> CAL
+```
+
+Requests carry either a Cognito JWT or the `vs_session` cookie. Both reach the same API Lambda.
+
 ## Decisions
 
 - **One origin.** CloudFront serves the SPA from S3 and sends `/api/*` to an API Gateway HTTP API. Because everything is first-party, the cookie works with `SameSite=Lax` and no CORS setup is needed.
