@@ -8,14 +8,14 @@ New project with nothing existing. The stack is fixed by `openspec/config.yaml`:
 
 **Goals:** cost close to nothing when idle, a single `cdk deploy`, and a codebase small enough to read in one sitting.
 
-**Non-Goals:** multi-tenancy, offline support, a high-traffic design.
+**Non-Goals:** multi-tenancy, offline support, a high-traffic design, Bluesky login (AT Protocol OAuth has no OIDC ID token, so Cognito cannot use it).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     U(["Browser"])
-    G(["Google"])
+    G(["Google / Microsoft / Apple"])
     CAL(["Volunteer's inbox / calendar"])
 
     subgraph AWS
@@ -48,7 +48,12 @@ Requests carry either a Cognito JWT or the `vs_session` cookie. Both reach the s
 - **CloudFront Free flat-rate plan.** It costs $0 a month and covers the WAF web ACL, its rules and the Route 53 hosted zone. That brings running costs to about $6 a year (Secrets Manager) instead of about $83. To stay eligible, `/api/*` uses only AWS-managed policies (`CachingDisabled` and `AllViewerExceptHostHeader`, which forwards cookies and `Authorization`), the distribution uses origin access control for S3, and no WAF rule groups are used.
 - **One Lambda (Node 26, TS) with a small router.** For this size of app it is simpler than one function per route. Pin `Runtime.NODEJS_26_X` (aws-cdk-lib 2.278 or later) rather than `NODEJS_LATEST`, which still points to Node 24. The runtime is supported until April 2029.
 - **Frontend: Vite + React.** It is familiar, and the build output is static files.
-- **Cognito user pool with Google as identity provider and managed login.** It is serverless and gives JWTs. The `organisers` group is assigned by hand with the CLI.
+- **Cognito user pool with managed login.** It is serverless and gives JWTs. The `organisers` group is assigned by hand with the CLI.
+- **Providers chosen at deploy time.** `config/deploy.json` lists `socialProviders` (any of `google`, `microsoft`, `apple`), and CDK creates only those identity providers. The web app reads the enabled list from `/api/config` to draw its buttons.
+  - Google and Apple use Cognito's built-in providers.
+  - Microsoft is an OIDC provider on the personal-accounts endpoint (`consumers` tenant), because Cognito cannot validate the multi-tenant `common` issuer. An optional `microsoftTenantId` switches it to a single organisation's tenant.
+  - The email claim is treated as verified only when the provider's `email_verified` claim says so. That decides who is offered calendar invites.
+- **All provider credentials in one Secrets Manager secret** (a JSON object keyed by provider), to keep the cost at one secret.
 - **Two auth paths in the Lambda.** A request is authenticated either by a Cognito JWT in the `Authorization` header, verified with `aws-jwt-verify`, or by the `vs_session` cookie. One middleware turns either into `{volunteerId, name, isOrganiser}`. An API Gateway JWT authorizer cannot accept the cookie path, so the Lambda verifies both.
 - **Invite and session tokens.** Both are 32 random bytes encoded as base64url. The database stores only their SHA-256 hashes, so leaked data cannot be replayed. Joining is a `POST` with the token and name. That way a link preview bot fetching the URL cannot create sessions.
 - **One DynamoDB table, on-demand.** Items: `SHIFT#id`, `SIGNUP#shiftId#volunteerId`, `INVITE#hash`, `SESSION#hash` (with TTL), `VOLUNTEER#id`. Each shift item holds counters for its total and for each sub-option.
@@ -65,4 +70,6 @@ Requests carry either a Cognito JWT or the `vs_session` cookie. Both reach the s
 - [Calendar apps treat embedded reminders differently] → Apple Calendar and Thunderbird honour both alarms. Outlook keeps only one, and Google Calendar usually applies the user's own defaults. The README documents this. A test fixture checks that the `.ics` file itself contains both alarms.
 - [Free plan eligibility] → It needs an AWS account on a paid plan, not the AWS Free Tier plan, and it limits the distribution's features (see the item above). If the plan is ever dropped, the same setup runs on standard pricing for about $83 a year.
 - [SES starts in sandbox mode] → Deploying needs a verified sending domain (DKIM) and a request for production access. The README covers both.
-- [Google IdP needs OAuth client credentials] → These are kept in Secrets Manager and passed to CDK at deploy time. They never go into the repo.
+- [Providers need OAuth client credentials] → These are kept in Secrets Manager and passed to CDK at deploy time. They never go into the repo.
+- [Apple costs $99 a year] → Sign in with Apple needs an Apple Developer Program membership. That's why the installer chooses providers.
+- [Apple private relay email] → Users who hide their email get a relay address, which accepts mail only from domains registered with Apple. The README covers registering the SES sending domain with Apple's private email relay service.

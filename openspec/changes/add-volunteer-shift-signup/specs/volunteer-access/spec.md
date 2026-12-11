@@ -6,11 +6,15 @@ How people get into the app, by social login or invite link, and what organisers
 ## ADDED Requirements
 
 ### Requirement: Social login
-Users SHALL be able to sign in with Google through the hosted sign-in page. Signed-in users in the organiser group SHALL be organisers. Everyone else SHALL be a volunteer, shown by the name from their identity provider.
+Users SHALL be able to sign in through the hosted sign-in page with any social provider the installer enabled at deploy time, chosen from Google, Microsoft and Apple. The sign-in page SHALL show only the enabled providers. Signed-in users in the organiser group SHALL be organisers. Everyone else SHALL be a volunteer, shown by the name from their identity provider.
 
-#### Scenario: Volunteer signs in with Google
-- **WHEN** a user who is not an organiser completes Google sign-in
-- **THEN** they see the shift list as a volunteer, with their Google name shown
+#### Scenario: Provider not enabled
+- **WHEN** an instance is deployed with only Google and Microsoft enabled
+- **THEN** the sign-in page offers those two and no Apple option
+
+#### Scenario: Volunteer signs in socially
+- **WHEN** a user who is not an organiser completes sign-in with an enabled provider
+- **THEN** they see the shift list as a volunteer, with their provider name shown
 
 ### Requirement: Invite links
 Organisers SHALL be able to create and revoke invite links. Each link SHALL contain an unguessable random token of at least 128 bits. A link MAY have an expiry date.

@@ -7,10 +7,10 @@
 
 ## 2. Access
 
-- [ ] 2.1 Cognito user pool, Google IdP, managed login domain and `organisers` group in CDK. Verify that Google sign-in on the deployed site returns a JWT.
+- [ ] 2.1 Cognito user pool, managed login domain and `organisers` group in CDK, plus identity providers created from `socialProviders` in `config/deploy.json` (Google, Microsoft via OIDC, Apple). Verify with a synth test that only the configured providers appear, and that sign-in with each enabled provider on the deployed site returns a JWT.
 - [ ] 2.2 Auth middleware (JWT or `vs_session` cookie gives the caller identity). Verify with unit tests for valid JWT, valid cookie, expired session and no credentials.
 - [ ] 2.3 Invite API: create, list and revoke links (organiser only), plus `POST /api/join` and `PATCH /api/me` for the name. Verify with tests for revoked or expired links, the cookie attributes and a 403 for volunteers.
-- [ ] 2.4 Web: sign-in button, join page and name editor. Verify by hand on the deployed site, using both entry paths.
+- [ ] 2.4 Web: one sign-in button per enabled provider (from `/api/config`), join page and name editor. Verify by hand on the deployed site, using both entry paths.
 
 ## 3. Shifts
 
@@ -31,4 +31,4 @@
 ## 6. Ship
 
 - [ ] 6.1 WAF rate rule on `/api/join` and API throttling. Verify that the rule appears in the synthesised template.
-- [ ] 6.2 README: one-paragraph overview, deploy steps (Google OAuth secret, SES domain and production access, subscribing to the CloudFront Free plan, `cdk deploy`, adding an organiser), and notes on how calendar apps handle reminders. Verify by deploying fresh in a clean account by following it.
+- [ ] 6.2 README: one-paragraph overview, deploy steps (choosing providers, registering OAuth apps with Google, Microsoft and Apple, the shared provider secret, registering the Apple private relay domain, SES domain and production access, subscribing to the CloudFront Free plan, `cdk deploy`, adding an organiser), and notes on how calendar apps handle reminders. Verify by deploying fresh in a clean account by following it.

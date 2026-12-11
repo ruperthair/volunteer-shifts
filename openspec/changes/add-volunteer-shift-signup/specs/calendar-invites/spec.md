@@ -6,7 +6,7 @@ Volunteers who signed in socially and have an email address can get calendar inv
 ## ADDED Requirements
 
 ### Requirement: Opt in
-A volunteer who signed in by social login with a verified email address SHALL be able to switch calendar invites on or off. It SHALL be off by default. Invite-link volunteers SHALL NOT be offered the option.
+A volunteer who signed in by social login, where the provider supplied a verified email address, SHALL be able to switch calendar invites on or off. It SHALL be off by default. Invite-link volunteers SHALL NOT be offered the option.
 
 #### Scenario: Invite-link volunteer
 - **WHEN** a volunteer who joined by invite link views their settings

@@ -9,12 +9,12 @@ Small groups often run volunteer rotas in spreadsheets or chat threads. People d
 - Organisers sign in and create shifts. Each shift has a time, a capacity and optional sub-options, each with its own capacity and optional times (for example "Kitchen 09:00–11:00 ×2").
 - Volunteers see the shifts, sign up (choosing one or more sub-options that don't overlap, if the shift has any), and can change their picks or cancel.
 - There are two ways to get in:
-  - **Social login** through Amazon Cognito (Google), for organisers and volunteers.
+  - **Social login** through Amazon Cognito, for organisers and volunteers. The installer chooses any of Google, Microsoft and Apple at deploy time.
   - **Invite link**: an organiser shares a link that contains a random token. The volunteer opens it, enters a display name and is remembered by a cookie.
 - Social-login volunteers with an email address can opt in to emailed calendar invites. Each invite covers the whole shift, lists the chosen sub-options, has reminders 1 day and 2 hours before, and is updated or cancelled when things change.
 - Serverless AWS deployment with CDK.
 
-Out of scope: email other than calendar invites, SMS, recurring shifts, multiple organisations, and personal data beyond a display name (plus email, for volunteers who opt in to invites).
+Out of scope: Bluesky and other non-OIDC logins (a possible later change), email other than calendar invites, SMS, recurring shifts, multiple organisations, and personal data beyond a display name (plus email, for volunteers who opt in to invites).
 
 ## Capabilities
 
