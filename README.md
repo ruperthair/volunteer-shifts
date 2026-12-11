@@ -12,6 +12,7 @@ You need an AWS account on a paid plan (the CloudFront Free plan isn't available
    - `timeZone`: the IANA zone for all times, such as `Europe/London`.
    - `cognitoDomainPrefix`: a globally unique prefix. Sign-in runs at `https://<prefix>.auth.<region>.amazoncognito.com`.
    - `emailDomain` and `emailFrom`: the domain that sends calendar invites, and an address at that domain.
+   - Optional `theme`: the default look, `"dark"` (the default), `"light"` or `"system"` (follows each device). Anyone can change it on any page, and their browser remembers the choice.
    - `organisationName` and `contactEmail`: shown on the privacy policy (`/privacy.html`) and terms of use (`/terms.html`), which the web build creates. The contact address should receive mail.
    - Optional, if the domain's Route 53 hosted zone is in the account you deploy to: `hostedZoneId` and `hostedZoneName`. The stack then creates every DNS record itself: SES's DKIM records, MX and SPF records for a `bounce.` MAIL FROM subdomain and, with `siteDomain`, the certificate and the site's address records. `emailDomain` must be the zone name. The Free plan then also covers the zone.
    - Optional, with a hosted zone: `siteDomain`, such as `shifts.example.org`, to serve the app at its own address instead of `*.cloudfront.net`.

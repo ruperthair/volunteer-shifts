@@ -30,6 +30,13 @@ Opening a valid invite link SHALL ask for a display name (1–40 characters). Th
 - **WHEN** a volunteer who joined by invite link comes back in the same browser
 - **THEN** they are recognised by name without opening the link again
 
+### Requirement: Joining from a chat app
+The join page SHALL tell people that the browser they join in is the one that remembers them, and that they should open the link in their main browser first. When the page recognises an in-app browser, it SHALL highlight that warning. On Android it SHALL also offer to open the link in Chrome.
+
+#### Scenario: Opened inside a chat app's browser
+- **WHEN** someone opens an invite link in Instagram's in-app browser on Android
+- **THEN** the join page highlights the warning and offers to open the link in Chrome, before they enter a name
+
 ### Requirement: Delete my data
 A volunteer SHALL be able to delete their own data. Doing so SHALL cancel their future sign-ups (freeing the places and sending calendar cancellations if they opted in), remove their name, email and sessions, and keep their past sign-ups only as "Deleted volunteer". Social-login volunteers SHALL also have their sign-in account removed.
 
@@ -64,3 +71,10 @@ The privacy policy SHALL say what personal data is kept and where, why, the AWS 
 #### Scenario: Social login volunteer reads the policy
 - **WHEN** a volunteer who signed in with Google reads the privacy policy
 - **THEN** it tells them their sign-in account holds their Google name and email, that the app's own data holds their email only if they opt in to invites, and the storage region
+
+### Requirement: Theme
+The app SHALL offer light and dark themes, and a choice that follows the device's setting. The installer SHALL set the default at deploy time; without a setting it SHALL be dark. Anyone SHALL be able to change the theme on any page, signed in or not, and the choice SHALL be remembered in that browser.
+
+#### Scenario: Choosing light on a dark instance
+- **WHEN** someone on an instance whose default is dark picks the light theme
+- **THEN** the app and its privacy and terms pages show in light, and stay light when they come back in the same browser

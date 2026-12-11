@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Terms of use · {{organisationName}} volunteer shifts</title>
-<style>body{font-family:system-ui,sans-serif;line-height:1.5;max-width:40rem;margin:2rem auto;padding:0 1rem;color:#1d1d1f}</style>
+<script src="/theme.js"></script>
+<style>:root,[data-theme=dark]{color-scheme:dark;--bg:#121417;--text:#e6e6e3;--muted:#9da3ab}[data-theme=light]{color-scheme:light;--bg:#f6f6f4;--text:#1d1d1f;--muted:#666}body{font-family:system-ui,sans-serif;line-height:1.5;max-width:40rem;margin:2rem auto;padding:0 1rem;background:var(--bg);color:var(--text)}a{color:inherit}h2{font-size:1.1rem;margin-top:1.5rem}select{font:inherit;background:var(--bg);color:var(--text)}</style>
 </head>
 <body>
 <h1>Terms of use</h1>
@@ -17,5 +18,7 @@
 </ul>
 <p>Contact: <a href="mailto:{{contactEmail}}">{{contactEmail}}</a>. See also the <a href="/privacy.html">privacy policy</a>.</p>
 <p><a href="/">Back to shifts</a></p>
+<p><label>Theme <select id="theme"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Match device</option></select></label></p>
+<script>(function(){var s=document.getElementById("theme"),t;try{t=localStorage.getItem("vs_theme")}catch(e){}s.value=t||window.__vsDefaultTheme||"dark";s.onchange=function(){try{localStorage.setItem("vs_theme",s.value)}catch(e){}location.reload()};})();</script>
 </body>
 </html>

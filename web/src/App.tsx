@@ -51,7 +51,7 @@ export function App() {
     })();
   }, [loadMe]);
 
-  if (!config || me === undefined) return <main>{error ? <p className="error">{error}</p> : <p>Loading…</p>}</main>;
+  if (!config || me === undefined) return <main>{error ? <p className="error">{error}</p> : <p>Loading…</p>}<Footer /></main>;
 
   const join = route.match(/^join\/([\w-]+)$/);
   if (join && !me) return <main><Join token={join[1]} onJoined={() => { location.hash = '#/'; loadMe(); }} /><Footer /></main>;
@@ -87,7 +87,8 @@ export function App() {
         {error && <p className="error">{error}</p>}
         {page === 'shifts' && <Shifts me={me} zone={config.timeZone} />}
         {page === 'invites' && <Invites zone={config.timeZone} />}
-        {page === 'settings' && <><Settings me={me} onChange={setMe} /><Footer /></>}
+        {page === 'settings' && <Settings me={me} onChange={setMe} />}
+        <Footer />
       </main>
     </>
   );
