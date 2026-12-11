@@ -3,7 +3,7 @@
 ## 1. Scaffold
 
 - [x] 1.1 Create an npm workspace with `infra` (CDK), `api` (Lambda) and `web` (Vite React). Verify that `npm run build` succeeds for all three.
-- [ ] 1.2 CDK stack: DynamoDB table, Lambda, HTTP API, S3 (origin access control) + CloudFront with an `/api/*` behaviour that uses only AWS-managed policies. Subscribe the distribution to the CloudFront Free plan. Verify that `cdk synth` passes, that a deployed `/api/health` returns 200 through CloudFront, and that the console shows the distribution on the Free plan.
+- [x] 1.2 CDK stack: DynamoDB table, Lambda, HTTP API, S3 (origin access control) + CloudFront with an `/api/*` behaviour that uses only AWS-managed policies. Subscribe the distribution to the CloudFront Free plan. Verify that `cdk synth` passes, that a deployed `/api/health` returns 200 through CloudFront, and that the console shows the distribution on the Free plan.
 
 ## 2. Access
 
@@ -31,7 +31,7 @@
 
 ## 6. Ship
 
-- [x] 6.1 WAF rate rule on `/api/join` and API throttling. Verify that the rule appears in the synthesised template.
+- [x] 6.1 Per-IP WAF rate rule (no path match, so the Free plan accepts it) and API throttling. Verify that the rule appears in the synthesised template.
 - [ ] 6.2 README: one-paragraph overview, deploy steps (choosing providers, registering OAuth apps with Google, Microsoft and Apple, the shared provider secret, registering the Apple private relay domain, SES domain and production access, subscribing to the CloudFront Free plan, the optional hosted zone and site domain, `cdk deploy`, adding an organiser), and notes on how calendar apps handle reminders. Verify by deploying fresh in a clean account by following it.
 - [ ] 6.3 Optional hosted zone and site domain: certificate in the edge stack, alias records, SES DKIM and MAIL FROM records, and the zone added to the plan. Verify with synth tests with and without a zone, and on the deployed site that it loads at its own domain, sign-in returns there and SES shows the domain verified.
 - [ ] 6.4 Privacy and terms pages built from templates with `organisationName`, `contactEmail` and `region`, linked from sign-in, join and settings. Verify with a build test that the values are filled in and no placeholder is left, and that both pages load without signing in on the deployed site.

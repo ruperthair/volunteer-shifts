@@ -21,27 +21,13 @@ export class EdgeStack extends Stack {
       scope: 'CLOUDFRONT',
       defaultAction: { allow: {} },
       visibilityConfig: { cloudWatchMetricsEnabled: true, metricName: 'shifts', sampledRequestsEnabled: true },
-      // One rule (the Free plan allows five, and no rule groups): limits scripted joins from one IP.
+      // One plain per-IP rate rule: the Free plan allows these, but not rules that match on the URI path.
       rules: [{
-        name: 'RateLimitJoin',
+        name: 'RateLimitPerIp',
         priority: 0,
         action: { block: {} },
-        statement: {
-          rateBasedStatement: {
-            limit: 20,
-            evaluationWindowSec: 300,
-            aggregateKeyType: 'IP',
-            scopeDownStatement: {
-              byteMatchStatement: {
-                fieldToMatch: { uriPath: {} },
-                positionalConstraint: 'EXACTLY',
-                searchString: '/api/join',
-                textTransformations: [{ priority: 0, type: 'NONE' }],
-              },
-            },
-          },
-        },
-        visibilityConfig: { cloudWatchMetricsEnabled: true, metricName: 'rateLimitJoin', sampledRequestsEnabled: true },
+        statement: { rateBasedStatement: { limit: 300, evaluationWindowSec: 300, aggregateKeyType: 'IP' } },
+        visibilityConfig: { cloudWatchMetricsEnabled: true, metricName: 'rateLimitPerIp', sampledRequestsEnabled: true },
       }],
     });
   }

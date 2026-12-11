@@ -88,7 +88,7 @@ test('mailer: Node 26, stream filtered to sign-ups and shifts, may send from the
   });
 });
 
-test('WAF rate rule on /api/join, at most 5 rules, no rule groups; API stage throttled', () => {
+test('WAF per-IP rate rule, at most 5 rules, no rule groups; API stage throttled', () => {
   const { edge, main } = stacks();
   const t = Template.fromStack(main);
   const [acl] = Object.values(Template.fromStack(edge).findResources('AWS::WAFv2::WebACL')) as any[];
@@ -96,7 +96,7 @@ test('WAF rate rule on /api/join, at most 5 rules, no rule groups; API stage thr
   assert.ok(acl.Properties.Rules.length <= 5);
   assert.ok(!JSON.stringify(acl).includes('RuleGroup'));
   const rate = acl.Properties.Rules[0].Statement.RateBasedStatement;
-  assert.equal(rate.ScopeDownStatement.ByteMatchStatement.SearchString, '/api/join');
+  assert.deepEqual(rate, { Limit: 300, EvaluationWindowSec: 300, AggregateKeyType: 'IP' }); // no scope-down: the Free plan refuses path matching
   assert.deepEqual(acl.Properties.Rules[0].Action, { Block: {} });
   t.hasResourceProperties('AWS::ApiGatewayV2::Stage', { DefaultRouteSettings: { ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 } });
 });
