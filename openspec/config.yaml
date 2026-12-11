@@ -2,8 +2,8 @@ schema: spec-driven
 
 context: |
   Demo project: keep every artifact as short as possible. No padding, no boilerplate.
-  Stack is fixed: AWS serverless only (CloudFront+S3, API Gateway HTTP API, Lambda, DynamoDB, Cognito), IaC with AWS CDK (TypeScript).
-  Low-stakes data: volunteer display names and shift sign-ups only. No other personal data.
+  Stack is fixed: AWS serverless only (CloudFront+S3, API Gateway HTTP API, Lambda, DynamoDB, Cognito, SES), IaC with AWS CDK (TypeScript).
+  Low-stakes data: volunteer display names and shift sign-ups, plus email only for volunteers who opt in to calendar invites. No other personal data.
 
 rules:
   proposal:

@@ -13,11 +13,11 @@ Organisers SHALL be able to create, edit and delete shifts. A shift has a title,
 - **THEN** volunteers can see it with 4 places free
 
 ### Requirement: Sub-options
-A shift MAY have sub-options. Each sub-option has a name and its own capacity. When a shift has sub-options, its capacity SHALL be the sum of their capacities.
+A shift MAY have sub-options. Each sub-option has a name, its own capacity and an optional start and end time inside the shift's times. Without times, it lasts the whole shift. When a shift has sub-options, its capacity SHALL be the sum of their capacities.
 
-#### Scenario: Shift with sub-options
-- **WHEN** an organiser adds "Kitchen" (2) and "Front desk" (1) to a shift
-- **THEN** the shift shows 3 places, and free places are shown for each sub-option
+#### Scenario: Shift with timed sub-options
+- **WHEN** an organiser adds "Kitchen 09:00–11:00" (2) and "Front desk 11:00–13:00" (1) to a shift
+- **THEN** the shift shows 3 places, and each sub-option shows its own times and free places
 
 ### Requirement: Safe edits
 An organiser SHALL NOT be able to reduce a capacity below the number already signed up, or delete a sub-option that has sign-ups, without first removing those sign-ups.

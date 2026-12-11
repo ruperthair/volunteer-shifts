@@ -14,15 +14,21 @@
 
 ## 3. Shifts
 
-- [ ] 3.1 Shift CRUD API with sub-options and the safe-edit checks. Verify with unit tests for each `shift-management` scenario.
+- [ ] 3.1 Shift CRUD API with sub-options (including optional times inside the shift) and the safe-edit checks. Verify with unit tests for each `shift-management` scenario.
 - [ ] 3.2 Organiser web pages: shift editor, sign-up list with remove, invite link manager. Verify by creating the example shift from the spec on the deployed site.
 
 ## 4. Sign-up
 
-- [ ] 4.1 Sign-up and cancel API using `TransactWriteItems`. Verify with tests against DynamoDB Local, including 20 simultaneous sign-ups for 1 place (exactly one succeeds).
-- [ ] 4.2 Volunteer web pages: shift list, sub-option picker, my sign-ups, cancel. Verify by hand for each `shift-signup` scenario.
+- [ ] 4.1 Sign-up, change-picks and cancel API using `TransactWriteItems`, plus the overlap check. Verify with tests against DynamoDB Local, including an overlap rejection and 20 simultaneous sign-ups for 1 place (exactly one succeeds).
+- [ ] 4.2 Volunteer web pages: shift list, multi-select sub-option picker, my sign-ups, cancel. Verify by hand for each `shift-signup` scenario.
 
-## 5. Ship
+## 5. Calendar invites
 
-- [ ] 5.1 WAF rate rule on `/api/join` and API throttling. Verify that the rule appears in the synthesised template.
-- [ ] 5.2 README: one-paragraph overview, deploy steps (Google OAuth secret, `cdk deploy`, adding an organiser). Verify by deploying fresh in a clean account by following it.
+- [ ] 5.1 `.ics` builder (request, update, cancel). Verify with snapshot tests checking `UID`, `SEQUENCE`, both `VALARM`s and the sub-option list in `DESCRIPTION`, and that the output parses with `ical.js`.
+- [ ] 5.2 SES identity in CDK, stream-triggered mailer Lambda, and fan-out on shift changes. Verify that sign-up, change, shift edit and cancel each send the right email (tests with a mocked SES).
+- [ ] 5.3 Opt-in toggle in settings, shown only to social-login users with a verified email. Verify on the deployed site that the invite arrives and updates in Apple Calendar or Thunderbird.
+
+## 6. Ship
+
+- [ ] 6.1 WAF rate rule on `/api/join` and API throttling. Verify that the rule appears in the synthesised template.
+- [ ] 6.2 README: one-paragraph overview, deploy steps (Google OAuth secret, SES domain and production access, `cdk deploy`, adding an organiser), and notes on how calendar apps handle reminders. Verify by deploying fresh in a clean account by following it.
