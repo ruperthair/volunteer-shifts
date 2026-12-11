@@ -12,6 +12,8 @@ Small groups often run volunteer rotas in spreadsheets or chat threads. People d
   - **Social login** through Amazon Cognito, for organisers and volunteers. The installer chooses any of Google, Microsoft and Apple at deploy time.
   - **Invite link**: an organiser shares a link that contains a random token. The volunteer opens it, enters a display name and is remembered by a cookie.
 - Social-login volunteers with an email address can opt in to emailed calendar invites. Each invite covers the whole shift, lists the chosen sub-options, has reminders 1 day and 2 hours before, and is updated or cancelled when things change.
+- Each instance has one time zone, set at deploy time, for entering and showing all times.
+- Volunteers can delete their own data.
 - Serverless AWS deployment with CDK.
 
 Out of scope: Bluesky and other non-OIDC logins (a possible later change), email other than calendar invites, SMS, recurring shifts, multiple organisations, and personal data beyond a display name (plus email, for volunteers who opt in to invites).

@@ -19,6 +19,13 @@ A shift MAY have sub-options. Each sub-option has a name, its own capacity and a
 - **WHEN** an organiser adds "Kitchen 09:00–11:00" (2) and "Front desk 11:00–13:00" (1) to a shift
 - **THEN** the shift shows 3 places, and each sub-option shows its own times and free places
 
+### Requirement: Time zone
+Each instance SHALL have one time zone, set at deploy time. All shift and sub-option times SHALL be entered and shown in that zone, including across clock changes, and the zone SHALL be labelled where times are shown.
+
+#### Scenario: Across a clock change
+- **WHEN** an instance in `Europe/London` has shifts at 09:00 on the Saturdays before and after the clocks change
+- **THEN** both are shown, and sent in invites, as 09:00 local time
+
 ### Requirement: Safe edits
 An organiser SHALL NOT be able to reduce a capacity below the number already signed up, or delete a sub-option that has sign-ups, without first removing those sign-ups.
 

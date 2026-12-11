@@ -14,13 +14,14 @@
 
 ## 3. Shifts
 
-- [ ] 3.1 Shift CRUD API with sub-options (including optional times inside the shift) and the safe-edit checks. Verify with unit tests for each `shift-management` scenario.
+- [ ] 3.1 Shift CRUD API with sub-options (including optional times inside the shift) and the safe-edit checks, plus `timeZone` from `config/deploy.json` exposed on `/api/config`. Verify with unit tests for each `shift-management` scenario, including the clock-change one.
 - [ ] 3.2 Organiser web pages: shift editor, sign-up list with remove, invite link manager. Verify by creating the example shift from the spec on the deployed site.
 
 ## 4. Sign-up
 
 - [ ] 4.1 Sign-up, change-picks and cancel API using `TransactWriteItems`, plus the overlap check. Verify with tests against DynamoDB Local, including an overlap rejection and 20 simultaneous sign-ups for 1 place (exactly one succeeds).
 - [ ] 4.2 Volunteer web pages: shift list, multi-select sub-option picker, my sign-ups, cancel. Verify by hand for each `shift-signup` scenario.
+- [ ] 4.3 `DELETE /api/me` and a confirm-to-delete button in settings. Verify with a test for the "Volunteer deletes their data" scenario, covering freed places, the anonymised past sign-up, the session that no longer works, and Cognito `AdminDeleteUser` being called for a social user.
 
 ## 5. Calendar invites
 

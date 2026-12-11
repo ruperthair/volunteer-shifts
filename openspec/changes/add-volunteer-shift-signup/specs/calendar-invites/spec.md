@@ -13,7 +13,7 @@ A volunteer who signed in by social login, where the provider supplied a verifie
 - **THEN** no calendar invite option is shown
 
 ### Requirement: Invite content
-For each sign-up of an opted-in volunteer, the app SHALL email one calendar invite. The invite SHALL span the whole shift, and its description SHALL list the chosen sub-options with their times. It SHALL include reminders one day and two hours before the start.
+For each sign-up of an opted-in volunteer, the app SHALL email one calendar invite. The invite SHALL span the whole shift, and its description SHALL list the chosen sub-options with their times. It SHALL include reminders one day and two hours before the start. Its times SHALL appear correctly in the recipient's calendar, whatever time zone that calendar uses.
 
 #### Scenario: Invite after sign-up
 - **WHEN** an opted-in volunteer signs up for "Saturday market" (09:00–13:00), picking Kitchen and Front desk

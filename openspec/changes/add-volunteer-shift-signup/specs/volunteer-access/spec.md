@@ -30,6 +30,13 @@ Opening a valid invite link SHALL ask for a display name (1–40 characters). Th
 - **WHEN** a volunteer who joined by invite link comes back in the same browser
 - **THEN** they are recognised by name without opening the link again
 
+### Requirement: Delete my data
+A volunteer SHALL be able to delete their own data. Doing so SHALL cancel their future sign-ups (freeing the places and sending calendar cancellations if they opted in), remove their name, email and sessions, and keep their past sign-ups only as "Deleted volunteer". Social-login volunteers SHALL also have their sign-in account removed.
+
+#### Scenario: Volunteer deletes their data
+- **WHEN** a volunteer with one past and one future sign-up confirms deletion
+- **THEN** the future place is freed, the past sign-up shows as "Deleted volunteer", and the app no longer recognises their browser
+
 ### Requirement: Organiser-only actions
 Only organisers SHALL be able to manage shifts, invite links and other people's sign-ups. Invite-link volunteers SHALL NOT be able to become organisers.
 
