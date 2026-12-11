@@ -10,11 +10,14 @@ export interface Invite {
   description?: string;
   subs: { name: string; start?: string; end?: string }[];
   timeZone: string;
-  organizer: string; // email address
+  organizer: string; // email address that receives calendar replies
+  organizerName?: string; // shown by calendar apps instead of the address
   attendee: string;
   stamp: string; // UTC ISO
 }
 
+/** RFC 5545 parameter value: quoted, with double quotes and control characters removed (they can't be escaped). */
+const quoteParam = (s: string) => `"${s.replace(/["\x00-\x1f]/g, '')}"`;
 const utc = (iso: string) => iso.replace(/[-:]/g, '').replace(/\.\d{3}/, ''); // 20270320T090000Z
 // RFC 5545 TEXT: backslash, semicolon and comma get a backslash; newlines become \n.
 const escape = (s: string) => s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, '\\n');
@@ -59,7 +62,7 @@ export function buildIcs(inv: Invite): string {
     `DTEND:${utc(inv.end)}`,
     `SUMMARY:${escape(inv.title)}`,
     `DESCRIPTION:${escape(describe(inv))}`,
-    `ORGANIZER:mailto:${inv.organizer}`,
+    `ORGANIZER${inv.organizerName ? `;CN=${quoteParam(inv.organizerName)}` : ''}:mailto:${inv.organizer}`,
     `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=${cancel ? 'DECLINED' : 'ACCEPTED'};RSVP=FALSE:mailto:${inv.attendee}`,
     `STATUS:${cancel ? 'CANCELLED' : 'CONFIRMED'}`,
     ...(cancel ? [] : [...alarm('-P1D', `Tomorrow: ${inv.title}`), ...alarm('-PT2H', `In 2 hours: ${inv.title}`)]),

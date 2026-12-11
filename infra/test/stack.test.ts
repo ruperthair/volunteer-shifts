@@ -117,7 +117,7 @@ test('with a hosted zone: certificate, alias records, DKIM and MAIL FROM records
   const t = Template.fromStack(main);
   t.hasResourceProperties('AWS::CloudFront::Distribution', { DistributionConfig: Match.objectLike({ Aliases: ['shifts.example.org'] }) });
   for (const type of ['A', 'AAAA']) t.hasResourceProperties('AWS::Route53::RecordSet', { Name: 'shifts.example.org.', Type: type, HostedZoneId: 'Z0EXAMPLE' });
-  assert.equal(Object.values(t.findResources('AWS::Route53::RecordSet', { Properties: { Type: 'CNAME' } })).length, 3);
+  assert.equal(Object.values(t.findResources('AWS::Route53::RecordSet', { Properties: { Type: 'CNAME' } })).length, 6); // DKIM for the mail domain and the reply domain
   t.hasResourceProperties('AWS::Route53::RecordSet', { Name: 'bounce.example.org.', Type: 'MX' });
   t.hasResourceProperties('AWS::Route53::RecordSet', { Name: 'bounce.example.org.', Type: 'TXT', ResourceRecords: ['"v=spf1 include:amazonses.com ~all"'] });
   t.hasResourceProperties('AWS::SES::EmailIdentity', { MailFromAttributes: { MailFromDomain: 'bounce.example.org' } });
@@ -183,4 +183,29 @@ test('the API may list the user pool for the people list, and nothing broader', 
   assert.equal(cognito.length, 1);
   assert.deepEqual([cognito[0].Action].flat().sort(), ['cognito-idp:AdminDeleteUser', 'cognito-idp:ListUsers', 'cognito-idp:ListUsersInGroup']);
   assert.ok(!JSON.stringify(cognito[0].Resource).includes('"*"'));
+});
+
+test('with a site domain, calendar replies go to an address there that SES accepts and discards', () => {
+  const t = synth({ ...zoned, organisationName: 'Example Food Bank' });
+  t.hasResourceProperties('AWS::Route53::RecordSet', {
+    Type: 'MX', Name: 'shifts.example.org.', ResourceRecords: ['10 inbound-smtp.eu-west-2.amazonaws.com'],
+  });
+  t.hasResourceProperties('AWS::SES::EmailIdentity', { EmailIdentity: 'shifts.example.org' });
+  assert.equal(Object.values(t.findResources('AWS::Route53::RecordSet')).filter((r: any) => r.Properties.Type === 'CNAME').length, 6); // DKIM: 3 per identity
+  t.hasResourceProperties('AWS::SES::ReceiptRule', {
+    Rule: { Recipients: ['shifts.example.org'], ScanEnabled: false, Enabled: true, Actions: [{ StopAction: { Scope: 'RuleSet' } }] },
+  });
+  const [cr]: any[] = Object.values(t.findResources('Custom::AWS'));
+  assert.match(JSON.stringify(cr.Properties.Create), /setActiveReceiptRuleSet.*RuleSetName/);
+  assert.equal(JSON.parse(cr.Properties.Delete).parameters?.RuleSetName, undefined); // deactivates on delete
+  t.hasResourceProperties('AWS::Lambda::Function', { Environment: { Variables: Match.objectLike({
+    EMAIL_FROM: base.emailFrom, ORGANIZER: 'no-reply@shifts.example.org', ORGANIZER_NAME: 'Example Food Bank volunteer shifts',
+  }) } });
+});
+
+test('without a site domain, invites use the From address as organiser and nothing receives mail', () => {
+  const t = synth();
+  t.resourceCountIs('AWS::SES::ReceiptRuleSet', 0);
+  t.resourceCountIs('Custom::AWS', 0);
+  t.hasResourceProperties('AWS::Lambda::Function', { Environment: { Variables: Match.objectLike({ ORGANIZER: base.emailFrom, ORGANIZER_NAME: 'Volunteer shifts' }) } });
 });

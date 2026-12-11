@@ -70,3 +70,10 @@ test('a pick without its own times is listed by name only', () => {
   const text = describe({ ...base, subs: [{ name: 'Kitchen' }, base.subs[1]] });
   assert.match(text, /\n- Kitchen\n- Front desk 11:00–13:00$/);
 });
+
+test('the organiser can have a display name, quoted safely', () => {
+  const ics = buildIcs({ ...base, organizer: 'no-reply@shifts.example.org', organizerName: 'Example "Food" Bank; shifts' });
+  assert.match(ics, /\r\nORGANIZER;CN="Example Food Bank; shifts":mailto:no-reply@shifts\.example\.org\r\n/);
+  const org = event(ics).getFirstProperty('organizer')!;
+  assert.deepEqual([org.getParameter('cn'), org.getFirstValue()], ['Example Food Bank; shifts', 'mailto:no-reply@shifts.example.org']);
+});

@@ -9,11 +9,13 @@ import { FilterCriteria, FilterRule, Runtime, StartingPosition } from 'aws-cdk-l
 import { DynamoEventSource, SqsDlq } from 'aws-cdk-lib/aws-lambda-event-sources';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
-import { AaaaRecord, ARecord, PublicHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53';
+import { AaaaRecord, ARecord, CnameRecord, type IHostedZone, MxRecord, PublicHostedZone, RecordTarget } from 'aws-cdk-lib/aws-route53';
 import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
 import { BlockPublicAccess, Bucket } from 'aws-cdk-lib/aws-s3';
 import { BucketDeployment, Source } from 'aws-cdk-lib/aws-s3-deployment';
-import { EmailIdentity, Identity } from 'aws-cdk-lib/aws-ses';
+import { EmailIdentity, Identity, ReceiptRuleSet } from 'aws-cdk-lib/aws-ses';
+import { Stop } from 'aws-cdk-lib/aws-ses-actions';
+import { AwsCustomResource, AwsCustomResourcePolicy, PhysicalResourceId } from 'aws-cdk-lib/custom-resources';
 import { Queue } from 'aws-cdk-lib/aws-sqs';
 import { fileURLToPath } from 'node:url';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
@@ -124,12 +126,17 @@ export class ShiftsStack extends Stack {
     const identity = new EmailIdentity(this, 'MailDomain', zone
       ? { identity: Identity.publicHostedZone(zone), mailFromDomain: `bounce.${config.emailDomain}` }
       : { identity: Identity.domain(config.emailDomain) });
+    const replies = zone && config.siteDomain ? this.discardReplies(zone, config.siteDomain) : undefined;
+    const organizerName = config.organisationName ? `${config.organisationName} volunteer shifts` : 'Volunteer shifts';
     const mailer = new NodejsFunction(this, 'Mailer', {
       entry: `${root}api/src/mailer-handler.ts`,
       logGroup: new LogGroup(this, 'MailerLogs', { retention: RetentionDays.ONE_MONTH, removalPolicy: RemovalPolicy.DESTROY }),
       runtime: Runtime.NODEJS_26_X,
       timeout: Duration.minutes(5), // a shift edit fans out to all its sign-ups in one record
-      environment: { TABLE_NAME: table.tableName, TIME_ZONE: config.timeZone, EMAIL_FROM: config.emailFrom },
+      environment: {
+        TABLE_NAME: table.tableName, TIME_ZONE: config.timeZone, EMAIL_FROM: config.emailFrom,
+        ORGANIZER: replies ?? config.emailFrom, ORGANIZER_NAME: organizerName,
+      },
     });
     // Reads shifts and sign-ups, and bumps sign-ups on fan-out; nothing else.
     table.grant(mailer, 'dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:UpdateItem');
@@ -158,5 +165,33 @@ export class ShiftsStack extends Stack {
     new CfnOutput(this, 'UserPoolId', { value: auth.userPool.userPoolId });
     new CfnOutput(this, 'IdpRedirectUri', { value: `${auth.domainUrl}/oauth2/idpresponse` });
     new CfnOutput(this, 'Url', { value: siteUrl });
+  }
+
+  /**
+   * Calendar apps reply to an invite's organiser even when told not to (RSVP=FALSE), so the organiser is an address on
+   * the site's own domain whose mail SES accepts and discards: replies neither bounce nor reach anyone. Returns it.
+   */
+  private discardReplies(zone: IHostedZone, domain: string) {
+    // Receiving needs a verified identity for the domain; its DKIM records go in the zone.
+    const id = new EmailIdentity(this, 'ReplyDomain', { identity: Identity.domain(domain) });
+    id.dkimRecords.forEach((r, i) => new CnameRecord(this, `ReplyDkim${i}`, { zone, recordName: r.name, domainName: r.value }));
+    new MxRecord(this, 'ReplyMx', { zone, recordName: domain, values: [{ priority: 10, hostName: `inbound-smtp.${this.region}.amazonaws.com` }] });
+    const rules = new ReceiptRuleSet(this, 'ReplyRules', {
+      rules: [{ recipients: [domain], scanEnabled: false, actions: [new Stop()] }], // accept, store nothing, stop
+    });
+    // Only one rule set per region can be active; CloudFormation has no resource for that, so set it with an API call.
+    const call = (RuleSetName?: string) => ({
+      service: 'SES', action: 'setActiveReceiptRuleSet', parameters: RuleSetName ? { RuleSetName } : {},
+      physicalResourceId: PhysicalResourceId.of('active-receipt-rule-set'),
+    });
+    const active = new AwsCustomResource(this, 'ActivateReplyRules', {
+      onCreate: call(rules.receiptRuleSetName),
+      onUpdate: call(rules.receiptRuleSetName),
+      onDelete: call(), // deactivate first, so the rule set can be deleted
+      policy: AwsCustomResourcePolicy.fromStatements([new PolicyStatement({ actions: ['ses:SetActiveReceiptRuleSet'], resources: ['*'] })]),
+      installLatestAwsSdk: false,
+    });
+    active.node.addDependency(rules);
+    return `no-reply@${domain}`;
   }
 }

@@ -17,6 +17,9 @@ export interface MailerDeps {
   table: string;
   timeZone: string;
   from: string;
+  /** Where calendar replies go, and the name shown for it; defaults to `from`. */
+  organizer?: string;
+  organizerName?: string;
   send: (mail: Email) => Promise<void>;
   now: () => number;
 }
@@ -83,7 +86,7 @@ async function mailSignup(deps: MailerDeps, before?: Record<string, any>, after?
   const s = (after ?? before)!;
   if (Date.parse(s.end) <= deps.now()) return; // nothing to tell a calendar about a finished shift
   if (after?.deleted) return; // anonymised by "delete my data" while under way: the place stays taken, so no cancellation
-  const base = { uid: s.uid, timeZone: deps.timeZone, organizer: deps.from, stamp: new Date(deps.now()).toISOString() };
+  const base = { uid: s.uid, timeZone: deps.timeZone, organizer: deps.organizer ?? deps.from, organizerName: deps.organizerName, stamp: new Date(deps.now()).toISOString() };
   const when = (iso: string) => formatLocal(iso, deps.timeZone);
 
   if (after?.email && (!before?.email || before.seq !== after.seq)) {
