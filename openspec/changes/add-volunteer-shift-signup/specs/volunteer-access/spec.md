@@ -14,7 +14,7 @@ Users SHALL be able to sign in through the hosted sign-in page with any social p
 
 #### Scenario: Volunteer signs in socially
 - **WHEN** a user who is not an organiser completes sign-in with an enabled provider
-- **THEN** they see the shift list as a volunteer, with their provider name shown
+- **THEN** they see the shift list as a volunteer, shown by the name from their provider account
 
 ### Requirement: Invite links
 Organisers SHALL be able to create and revoke invite links. Each link SHALL contain an unguessable random token of at least 128 bits. A link MAY have an expiry date.
