@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # One PR a week for the many small AWS SDK and CDK bumps.
+      aws:
+        patterns: ['@aws-sdk/*', 'aws-cdk*', 'aws-jwt-verify', 'constructs']
+      dev-tools:
+        dependency-type: development
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

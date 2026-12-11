@@ -3,3 +3,5 @@ cdk.out/
 dist/
 .env*
 *.tsbuildinfo
+test-results/
+playwright-report/

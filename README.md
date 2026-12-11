@@ -82,3 +82,41 @@ Updates replace the existing entry because they keep the same `UID` with a highe
 docker run -d --rm -p 8000:8000 amazon/dynamodb-local -jar DynamoDBLocal.jar -inMemory
 npm test   # API tests against DynamoDB Local, plus web and CDK synth tests
 ```
+
+### Browser tests
+
+`e2e/` drives the built app in headless Chromium with [Playwright](https://playwright.dev). `e2e/server.ts` serves `web/dist` and the real API on one origin, against DynamoDB Local. The real mailer reads the table's stream, and only SES is replaced, by an in-memory outbox the tests read. Test-only routes issue signed sign-in tokens in place of Cognito. The tests cover:
+
+- an organiser creating shifts and invite links;
+- a volunteer joining by link, signing up and cancelling;
+- the overlap and capacity rules;
+- the people list;
+- calendar invites and cancellations;
+- themes, and the privacy and terms pages.
+
+```sh
+npm run build -w web
+npx -w e2e playwright install --with-deps chromium   # once; needs sudo for system libraries
+npm run e2e
+```
+
+To avoid installing Chromium's system libraries, use the browser in Microsoft's Playwright image instead (keep its version in step with `@playwright/test`):
+
+```sh
+docker run -d --rm --name pw --network host --init mcr.microsoft.com/playwright:v1.66.0-noble \
+  npx -y playwright@1.66.0 run-server --port 3333 --host 127.0.0.1
+PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:3333/ npm run e2e
+```
+
+Real SES isn't exercised here. After a deploy, signing up with invites on, from an address you can read, checks it end to end.
+
+### CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`:
+
+- the build;
+- `npm test` against a DynamoDB Local service;
+- `openspec validate --all --strict`;
+- the browser tests.
+
+It uses the committed `config/deploy.json` placeholders and needs no AWS access. Deploys stay manual. Dependabot opens weekly grouped npm updates and monthly GitHub Actions updates.

@@ -1,46 +1,20 @@
-import { DescribeTableCommand, DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DescribeStreamCommand, DynamoDBStreamsClient, GetRecordsCommand, GetShardIteratorCommand } from '@aws-sdk/client-dynamodb-streams';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import ICAL from 'ical.js';
 import { marshall } from '@aws-sdk/util-dynamodb';
 import { queryAll } from '../src/db.ts';
 import { createMailer, fromHeader, type Email, type StreamRecord } from '../src/mailer.ts';
-import { endpoint, organiser, setup, socialVolunteer } from './helpers.ts';
+import { organiser, setup, socialVolunteer, streamPump } from './helpers.ts';
 
 const h = 3600_000;
 const iso = (t: number) => new Date(t).toISOString();
-// The streams SDK turns an empty map attribute into `{}`; Lambda's event JSON keeps it as `{"M":{}}`.
-const fixEmpty = (v: any): any =>
-  Array.isArray(v) ? v.map(fixEmpty)
-  : v && typeof v === 'object' ? (Object.keys(v).length ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fixEmpty(x)])) : { M: {} })
-  : v;
-const local = { endpoint, region: 'local', credentials: { accessKeyId: 'x', secretAccessKey: 'x' } };
-
 /** Runs the mailer over DynamoDB Local's stream until it is quiet, as Lambda would, with SES mocked. */
 async function withMailer() {
   const env = await setup();
   const sent: Email[] = [];
   const mailer = createMailer({ ...env.deps, timeZone: 'Europe/London', from: 'shifts@example.org', send: async (m) => { sent.push(m); }, now: env.deps.now });
-  const streams = new DynamoDBStreamsClient(local);
-  const arn = (await new DynamoDBClient(local).send(new DescribeTableCommand({ TableName: env.deps.table }))).Table!.LatestStreamArn!;
-  const iterators = new Map<string, string | undefined>();
-  const drain = async () => {
-    for (let quiet = false; !quiet;) {
-      quiet = true;
-      const { StreamDescription } = await streams.send(new DescribeStreamCommand({ StreamArn: arn }));
-      for (const shard of StreamDescription!.Shards!) {
-        if (!iterators.has(shard.ShardId!))
-          iterators.set(shard.ShardId!, (await streams.send(new GetShardIteratorCommand({ StreamArn: arn, ShardId: shard.ShardId, ShardIteratorType: 'TRIM_HORIZON' }))).ShardIterator);
-        const it = iterators.get(shard.ShardId!);
-        if (!it) continue;
-        const r = await streams.send(new GetRecordsCommand({ ShardIterator: it }));
-        iterators.set(shard.ShardId!, r.NextShardIterator);
-        if (r.Records?.length) { quiet = false; await mailer(r.Records.map((x) => ({ ...x, dynamodb: { NewImage: fixEmpty(x.dynamodb?.NewImage), OldImage: fixEmpty(x.dynamodb?.OldImage) } })) as StreamRecord[]); }
-      }
-    }
-    return sent.splice(0);
-  };
+  const pump = await streamPump(env.deps.table, mailer);
+  const drain = async () => { await pump(); return sent.splice(0); };
   return { ...env, drain };
 }
 
