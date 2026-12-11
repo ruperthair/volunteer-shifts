@@ -3,6 +3,7 @@ import type { Deps } from './deps.ts';
 import { HttpError, json, type Req, type Res } from './http.ts';
 import { createInvite, join, listInvites, revokeInvite } from './invites.ts';
 import { deleteMe, me, updateMe } from './me.ts';
+import { listVolunteers } from './volunteers.ts';
 import { createShift, deleteShift, listShifts, listSignups, updateShift } from './shifts.ts';
 import { cancelOwn, cancelSignup, signUp } from './signups.ts';
 
@@ -19,6 +20,7 @@ const routes: [string, RegExp, Role, Handler][] = [
   ['GET', /^\/api\/invites$/, 'organiser', (d) => listInvites(d)],
   ['POST', /^\/api\/invites$/, 'organiser', (d, r, c) => createInvite(d, c, r)],
   ['DELETE', /^\/api\/invites\/([\w-]+)$/, 'organiser', (d, _r, _c, [id]) => revokeInvite(d, id)],
+  ['GET', /^\/api\/volunteers$/, 'organiser', (d) => listVolunteers(d)],
   ['GET', /^\/api\/shifts$/, 'user', (d, _r, c) => listShifts(d, c)],
   ['POST', /^\/api\/shifts$/, 'organiser', (d, r) => createShift(d, r)],
   ['PUT', /^\/api\/shifts\/([\w-]+)$/, 'organiser', (d, r, _c, [id]) => updateShift(d, id, r)],

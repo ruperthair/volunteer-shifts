@@ -88,9 +88,13 @@ export async function join(deps: Deps, req: Req) {
     throw new HttpError(403, 'This invite link is not valid. Ask an organiser for a new one.');
 
   const volunteerId = randomUUID();
+  const joinedAt = new Date(deps.now()).toISOString();
   await deps.db.send(new PutCommand({
     TableName: deps.table,
-    Item: { pk: `VOLUNTEER#${volunteerId}`, sk: 'VOLUNTEER', name, social: false },
+    Item: {
+      pk: `VOLUNTEER#${volunteerId}`, sk: 'VOLUNTEER', name, social: false,
+      gsi1pk: 'VOLUNTEERS', gsi1sk: joinedAt, joinedAt, inviteId: invite.id,
+    },
   }));
   const session = newToken();
   const hash = hashToken(session);

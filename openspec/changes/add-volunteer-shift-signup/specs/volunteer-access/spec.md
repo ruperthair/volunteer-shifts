@@ -49,6 +49,13 @@ A volunteer SHALL be able to delete their own data. Doing so SHALL cancel their 
 - **WHEN** a volunteer with one past and one future sign-up confirms deletion
 - **THEN** the future place is freed, the past sign-up shows as "Deleted volunteer", and the app no longer recognises their browser
 
+### Requirement: People list
+Organisers SHALL be able to see everyone who uses the app, organisers and volunteers in one list, with each person's display name, how they joined (which social provider, or which invite link), when they joined if known, whether they are an organiser, and how many upcoming sign-ups they have. The list SHALL NOT show email addresses. Volunteers SHALL NOT see it.
+
+#### Scenario: Who joined through a link
+- **WHEN** an organiser opens the people list after a volunteer joined through an invite link
+- **THEN** that volunteer is listed with the link they used and when they joined
+
 ### Requirement: Organiser-only actions
 Only organisers SHALL be able to manage shifts, invite links and other people's sign-ups. Invite-link volunteers SHALL NOT be able to become organisers.
 

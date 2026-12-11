@@ -1,4 +1,4 @@
-import { GetCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import type { Deps } from './deps.ts';
 import { getCookie, type Req } from './http.ts';
 import { hashToken } from './tokens.ts';
@@ -44,5 +44,15 @@ export async function authenticate(deps: Deps, req: Req): Promise<Caller | null>
   if (!session || session.expiresAt <= deps.now()) return null;
   const vol = await get(deps, `VOLUNTEER#${session.volunteerId}`, 'VOLUNTEER');
   if (!vol) return null;
+  if (!vol.gsi1pk) {
+    // Joined before the volunteer list existed: add them to it, with an unknown join date.
+    await deps.db.send(new UpdateCommand({
+      TableName: deps.table,
+      Key: { pk: vol.pk, sk: 'VOLUNTEER' },
+      UpdateExpression: 'SET gsi1pk = :p, gsi1sk = :s',
+      ConditionExpression: 'attribute_exists(pk)',
+      ExpressionAttributeValues: { ':p': 'VOLUNTEERS', ':s': '-' },
+    })).catch(() => {}); // best effort; it's retried on the next request
+  }
   return { volunteerId: session.volunteerId, name: vol.name, isOrganiser: false, social: false, emailVerified: false, invites: false };
 }

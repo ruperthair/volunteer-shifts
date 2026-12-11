@@ -171,3 +171,11 @@ test('a bad region or time zone fails at synth, not at run time', () => {
     assert.throws(() => buildApp({ ...base, ...bad }), /not an? (AWS region|time zone)/);
   assert.doesNotThrow(() => buildApp({ ...base, timeZone: 'UTC' }));
 });
+
+test('the API may list the user pool for the people list, and nothing broader', () => {
+  const policies = Object.values(synth().findResources('AWS::IAM::Policy')) as any[];
+  const cognito = policies.flatMap((p) => p.Properties.PolicyDocument.Statement).filter((s: any) => JSON.stringify(s.Action).includes('cognito-idp'));
+  assert.equal(cognito.length, 1);
+  assert.deepEqual([cognito[0].Action].flat().sort(), ['cognito-idp:AdminDeleteUser', 'cognito-idp:ListUsers', 'cognito-idp:ListUsersInGroup']);
+  assert.ok(!JSON.stringify(cognito[0].Resource).includes('"*"'));
+});

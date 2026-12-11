@@ -1,4 +1,4 @@
-import { DeleteCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { DeleteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { SESSION_COOKIE, type Caller } from './auth.ts';
 import { queryAll, signupsOf } from './db.ts';
 import type { Deps } from './deps.ts';
@@ -27,9 +27,13 @@ export async function updateMe(deps: Deps, caller: Caller, req: Req) {
     invites = body.invites;
   }
   const email = invites ? caller.email : undefined;
-  await deps.db.send(new PutCommand({
+  // Update in place: an invite-link volunteer's record also holds how and when they joined.
+  await deps.db.send(new UpdateCommand({
     TableName: deps.table,
-    Item: { pk: `VOLUNTEER#${caller.volunteerId}`, sk: 'VOLUNTEER', name, social: caller.social, invites, email },
+    Key: { pk: `VOLUNTEER#${caller.volunteerId}`, sk: 'VOLUNTEER' },
+    UpdateExpression: `SET #n = :n, social = :s, invites = :i${email ? ', email = :e' : ' REMOVE email'}`,
+    ExpressionAttributeNames: { '#n': 'name' },
+    ExpressionAttributeValues: { ':n': name, ':s': caller.social, ':i': invites, ...(email ? { ':e': email } : {}) },
   }));
   // Keep sign-ups in step: organisers see the name, and the mailer reacts to email being added or removed.
   if (name !== caller.name || invites !== caller.invites) {

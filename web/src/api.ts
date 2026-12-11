@@ -7,6 +7,7 @@ export interface Shift {
   id: string; title: string; description: string; start: string; end: string;
   capacity: number; free: number; subs: Sub[]; mine: { subs: string[] } | null;
 }
+export interface Person { id: string; name: string; joinedWith: string; inviteId?: string; joinedAt?: string; isOrganiser: boolean; upcoming: number }
 export interface Invite { id: string; createdAt: string; createdByName: string | null; expiresAt?: string; revoked: boolean; token?: string }
 export interface Signup { volunteerId: string; name: string; subs: string[] }
 

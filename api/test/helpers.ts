@@ -3,7 +3,7 @@ import { CognitoJwtVerifier } from 'aws-jwt-verify';
 import { createSign, generateKeyPairSync, randomUUID } from 'node:crypto';
 import { createApp } from '../src/app.ts';
 import { makeDb } from '../src/db.ts';
-import type { Claims, Deps } from '../src/deps.ts';
+import type { Claims, Deps, CognitoUser } from '../src/deps.ts';
 import type { Req } from '../src/http.ts';
 
 export const endpoint = process.env.DDB_ENDPOINT ?? 'http://localhost:8000';
@@ -46,11 +46,14 @@ export async function setup(opts: { now?: number } = {}) {
   }));
   const clock = { now: opts.now ?? Date.now() };
   const deletedUsers: string[] = [];
+  /** The fake user pool: tests add social users here. */
+  const cognitoUsers: CognitoUser[] = [];
   const deps: Deps = {
     db: makeDb(endpoint),
     table,
     verifyJwt: async (t) => (await verifier.verify(t)) as unknown as Claims,
     deleteCognitoUser: async (u) => { deletedUsers.push(u); },
+    listCognitoUsers: async () => cognitoUsers,
     config: { timeZone: 'Europe/London', providers: ['google'], cognitoDomain: 'auth.example.com', clientId: CLIENT },
     now: () => clock.now,
   };
@@ -69,5 +72,5 @@ export async function setup(opts: { now?: number } = {}) {
     const res = await call('POST', '/api/join', { token: inv.data.token, name });
     return 'cookie:' + res.cookies![0].split(';')[0].split('=')[1];
   };
-  return { deps, call, joinAs, clock, deletedUsers };
+  return { deps, call, joinAs, clock, deletedUsers, cognitoUsers };
 }

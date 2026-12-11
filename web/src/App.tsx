@@ -3,6 +3,7 @@ import { api, ApiError, completeSignIn, hasSocialSession, setConfig, signIn, sig
 import { Footer } from './Footer.tsx';
 import { Invites } from './Invites.tsx';
 import { Join } from './Join.tsx';
+import { People } from './People.tsx';
 import { Settings } from './Settings.tsx';
 import { Shifts } from './Shifts.tsx';
 
@@ -72,13 +73,17 @@ export function App() {
       </main>
     );
 
-  const page = route.startsWith('settings') ? 'settings' : route.startsWith('invites') && me.isOrganiser ? 'invites' : 'shifts';
+  const page = route.startsWith('settings') ? 'settings'
+    : route.startsWith('invites') && me.isOrganiser ? 'invites'
+    : route.startsWith('people') && me.isOrganiser ? 'people'
+    : 'shifts';
   return (
     <>
       <header>
         <a href="#/" className="brand">Volunteer shifts</a>
         <nav>
           <a href="#/" aria-current={page === 'shifts'}>Shifts</a>
+          {me.isOrganiser && <a href="#/people" aria-current={page === 'people'}>People</a>}
           {me.isOrganiser && <a href="#/invites" aria-current={page === 'invites'}>Invite links</a>}
           <a href="#/settings" aria-current={page === 'settings'}>{me.name}</a>
           {hasSocialSession() && <button className="link" onClick={signOut}>Sign out</button>}
@@ -93,6 +98,7 @@ export function App() {
         )}
         {page === 'shifts' && <Shifts me={me} zone={config.timeZone} />}
         {page === 'invites' && <Invites zone={config.timeZone} />}
+        {page === 'people' && <People zone={config.timeZone} />}
         {page === 'settings' && <Settings me={me} onChange={setMe} />}
         <Footer />
       </main>

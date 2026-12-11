@@ -108,7 +108,7 @@ export class ShiftsStack extends Stack {
     fn.addEnvironment('CLIENT_ID', auth.client.userPoolClientId);
     fn.addEnvironment('COGNITO_DOMAIN', auth.domainUrl);
     fn.addEnvironment('PROVIDERS', [...new Set(config.socialProviders)].join(','));
-    auth.userPool.grant(fn, 'cognito-idp:AdminDeleteUser');
+    auth.userPool.grant(fn, 'cognito-idp:AdminDeleteUser', 'cognito-idp:ListUsers', 'cognito-idp:ListUsersInGroup');
 
 
     new BucketDeployment(this, 'DeploySite', {
