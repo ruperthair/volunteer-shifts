@@ -17,7 +17,12 @@ Users SHALL be able to sign in through the hosted sign-in page with any social p
 - **THEN** they see the shift list as a volunteer, shown by the name from their provider account
 
 ### Requirement: Invite links
-Organisers SHALL be able to create and revoke invite links. Each link SHALL contain an unguessable random token of at least 128 bits. A link MAY have an expiry date.
+Organisers SHALL be able to create and revoke invite links. Each link SHALL contain an unguessable random token of at least 128 bits. A link MAY have an expiry date. The list of links SHALL show who created each one, by their current display name. Any organiser SHALL be able to revoke any link.
+
+#### Scenario: Another organiser's link
+- **WHEN** an organiser views the invite links after another organiser created one
+- **THEN** they see that organiser's name next to it and can revoke it
+- **AND** if that organiser has deleted their data, the link shows "Deleted volunteer"
 
 #### Scenario: Revoked link
 - **WHEN** someone opens an invite link that has been revoked or has expired

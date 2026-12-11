@@ -52,3 +52,22 @@ test('volunteers get 403 from organiser APIs', async () => {
     ['PUT', '/api/shifts/x'], ['DELETE', '/api/shifts/x'], ['GET', '/api/shifts/x/signups'], ['DELETE', '/api/shifts/x/signups/y']])
     assert.equal((await call(m, p, {}, ada)).statusCode, 403, `${m} ${p}`);
 });
+
+test('links show their creator by current name, and any organiser can revoke any link', async () => {
+  const { call } = await setup();
+  const olive = organiser('org-1');
+  const bea = organiser('org-2');
+  await call('POST', '/api/invites', {}, olive);
+  const created = await call('POST', '/api/invites', {}, bea);
+  assert.equal(created.data.createdByName, 'Olive Organiser');
+  assert.ok(!('createdBy' in created.data));
+  await call('PATCH', '/api/me', { name: 'Bea' }, bea);
+  const byCreator = async () => Object.fromEntries(
+    (await call('GET', '/api/invites', undefined, olive)).data.map((i: any) => [i.id, [i.createdByName, i.revoked]]));
+  assert.deepEqual(Object.values(await byCreator()).sort(), [['Bea', false], ['Olive Organiser', false]]);
+  assert.equal((await call('DELETE', `/api/invites/${created.data.id}`, undefined, olive)).statusCode, 200);
+  assert.equal((await call('DELETE', '/api/me', undefined, bea)).statusCode, 200);
+  assert.deepEqual((await byCreator())[created.data.id], ['Deleted volunteer', true]);
+  // Creating a link doesn't touch the creator's settings.
+  assert.equal((await call('GET', '/api/me', undefined, olive)).data.invites, false);
+});

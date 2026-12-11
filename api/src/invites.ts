@@ -1,14 +1,16 @@
-import { GetCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { BatchGetCommand, type BatchGetCommandOutput, GetCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import type { Caller } from './auth.ts';
 import { randomUUID } from 'node:crypto';
 import { SESSION_COOKIE } from './auth.ts';
 import { queryAll } from './db.ts';
 import type { Deps } from './deps.ts';
 import { cleanName, HttpError, json, parseBody, type Req } from './http.ts';
+import { DELETED_NAME } from './me.ts';
 import { hashToken, newToken } from './tokens.ts';
 
 const SESSION_DAYS = 90;
 
-export async function createInvite(deps: Deps, req: Req) {
+export async function createInvite(deps: Deps, caller: Caller, req: Req) {
   const { expiresAt } = parseBody(req);
   let expiry: string | undefined;
   if (expiresAt != null) {
@@ -19,12 +21,35 @@ export async function createInvite(deps: Deps, req: Req) {
   const token = newToken();
   const id = hashToken(token);
   const createdAt = new Date(deps.now()).toISOString();
-  const item = { id, createdAt, expiresAt: expiry, revoked: false };
+  // The list looks up the creator's current name, so make sure they have a volunteer record to look up.
+  await deps.db.send(new UpdateCommand({
+    TableName: deps.table,
+    Key: { pk: `VOLUNTEER#${caller.volunteerId}`, sk: 'VOLUNTEER' },
+    UpdateExpression: 'SET #n = if_not_exists(#n, :n), social = if_not_exists(social, :s)',
+    ExpressionAttributeNames: { '#n': 'name' },
+    ExpressionAttributeValues: { ':n': caller.name, ':s': caller.social },
+  }));
+  const item = { id, createdAt, expiresAt: expiry, revoked: false, createdBy: caller.volunteerId };
   await deps.db.send(new PutCommand({
     TableName: deps.table,
     Item: { pk: `INVITE#${id}`, sk: 'INVITE', gsi1pk: 'INVITES', gsi1sk: createdAt, ...item },
   }));
-  return json(201, { ...item, token });
+  const { createdBy, ...shown } = item;
+  return json(201, { ...shown, createdByName: caller.name, token });
+}
+
+/** Current display names for these volunteer ids; a deleted volunteer has no record and gets DELETED_NAME. */
+async function namesOf(deps: Deps, ids: string[]) {
+  const names = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 100) {
+    let keys: Record<string, unknown>[] | undefined = ids.slice(i, i + 100).map((id) => ({ pk: `VOLUNTEER#${id}`, sk: 'VOLUNTEER' }));
+    while (keys?.length) {
+      const r: BatchGetCommandOutput = await deps.db.send(new BatchGetCommand({ RequestItems: { [deps.table]: { Keys: keys, ProjectionExpression: 'pk, #n', ExpressionAttributeNames: { '#n': 'name' } } } }));
+      for (const v of r.Responses?.[deps.table] ?? []) names.set(String(v.pk).slice('VOLUNTEER#'.length), v.name);
+      keys = r.UnprocessedKeys?.[deps.table]?.Keys;
+    }
+  }
+  return (id: string) => names.get(id) ?? DELETED_NAME;
 }
 
 export async function listInvites(deps: Deps) {
@@ -34,7 +59,9 @@ export async function listInvites(deps: Deps) {
     ExpressionAttributeValues: { ':p': 'INVITES' },
     ScanIndexForward: false,
   });
-  return json(200, items.map(({ id, createdAt, expiresAt, revoked }) => ({ id, createdAt, expiresAt, revoked })));
+  const nameOf = await namesOf(deps, [...new Set(items.map((i) => i.createdBy).filter(Boolean))]);
+  return json(200, items.map(({ id, createdAt, expiresAt, revoked, createdBy }) =>
+    ({ id, createdAt, expiresAt, revoked, createdByName: createdBy ? nameOf(createdBy) : null })));
 }
 
 export async function revokeInvite(deps: Deps, id: string) {

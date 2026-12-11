@@ -47,4 +47,4 @@
 - [x] 7.5 Edge and infra hardening: per-IP WAF limit 2000, AWS-managed security headers policy, `timeZone` and `region` checked at synth, Windows-safe paths. Verify with synth tests.
 - [ ] 7.6 Web: error messages for failed actions, picks resynced after reload, no negative places, join link while signed in explained, sub-option times both-or-neither, live "match device" theme, meta description, noscript and favicon. Verify with a build and by hand.
 - [x] 7.7 README: Microsoft personal accounts usually can't opt in to invites, and the WAF limit.
-
+- [ ] 7.8 Invite links show who created them, by current name, and any organiser can still revoke any link. Verify with tests and on the deployed site.

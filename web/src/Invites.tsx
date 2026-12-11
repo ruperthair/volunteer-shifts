@@ -28,7 +28,7 @@ export function Invites({ zone }: { zone: string }) {
   return (
     <div className="stack">
       <h1>Invite links</h1>
-      <p className="muted">Anyone with a link can join as a volunteer by entering a name. Links are shown only once, when created.</p>
+      <p className="muted">Anyone with a link can join as a volunteer by entering a name. Links are shown only once, when created. Any organiser can revoke any link.</p>
       <div className="row">
         <label>Expires at the end of (optional) <input type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} /></label>
         <button onClick={create}>Create link</button>
@@ -40,13 +40,14 @@ export function Invites({ zone }: { zone: string }) {
       )}
       {error && <p className="error">{error}</p>}
       <table>
-        <thead><tr><th>Created</th><th>Expires</th><th>Status</th><th /></tr></thead>
+        <thead><tr><th>Created</th><th>Created by</th><th>Expires</th><th>Status</th><th /></tr></thead>
         <tbody>
           {invites.map((i) => {
             const expired = i.expiresAt && Date.parse(i.expiresAt) < Date.now();
             return (
               <tr key={i.id}>
                 <td>{formatLocal(i.createdAt, zone)}</td>
+                <td>{i.createdByName ?? '—'}</td>
                 <td>{i.expiresAt ? formatLocal(i.expiresAt, zone, { hour: undefined, minute: undefined }) : 'Never'}</td>
                 <td>{i.revoked ? 'Revoked' : expired ? 'Expired' : 'Active'}</td>
                 <td>{!i.revoked && !expired && <button onClick={() => revoke(i.id)}>Revoke</button>}</td>
