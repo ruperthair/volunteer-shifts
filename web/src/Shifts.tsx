@@ -65,7 +65,7 @@ function ShiftCard({ shift, me, zone, onChange, onEdit }: { shift: Shift; me: Me
                 <label className="check">
                   <input type="checkbox" checked={picked} disabled={started || (!free(x.free) && !wasMine)} onChange={() => toggle(x.id)} />
                   <span>{x.name}</span>
-                  <span className="muted">{times(x.start ?? shift.start, x.end ?? shift.end, zone)}</span>
+                  {x.start && x.end && <span className="muted">{times(x.start, x.end, zone)}</span>}
                   <span className="muted">{free(x.free) ? places(free(x.free)) : 'Full'}</span>
                 </label>
               </li>

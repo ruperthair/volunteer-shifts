@@ -6,12 +6,13 @@ import { HttpError, json, parseBody, type Req } from './http.ts';
 import { getShift, type Shift, type Sub } from './shifts.ts';
 
 /** Throws if any two picked sub-options overlap. A sub-option without times lasts the whole shift. */
-export function checkOverlap(shift: Shift, picks: Sub[]) {
-  const span = (s: Sub) => [s.start ?? shift.start, s.end ?? shift.end];
-  for (let i = 0; i < picks.length; i++)
-    for (let j = i + 1; j < picks.length; j++) {
-      const [a0, a1] = span(picks[i]), [b0, b1] = span(picks[j]);
-      if (a0 < b1 && b0 < a1) throw new HttpError(400, `"${picks[i].name}" and "${picks[j].name}" overlap`);
+/** Only sub-options with their own times can clash; one without times never does. */
+export function checkOverlap(_shift: Shift, picks: Sub[]) {
+  const timed = picks.filter((s) => s.start && s.end);
+  for (let i = 0; i < timed.length; i++)
+    for (let j = i + 1; j < timed.length; j++) {
+      const a = timed[i], b = timed[j];
+      if (a.start! < b.end! && b.start! < a.end!) throw new HttpError(400, `"${a.name}" and "${b.name}" overlap`);
     }
 }
 

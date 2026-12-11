@@ -68,7 +68,7 @@ export function ShiftEditor({ shift, zone, onDone }: { shift?: Shift; zone: stri
         <legend>Sub-options (optional)</legend>
         {subs.length > 0 && (
           <p className="muted">
-            For each sub-option: a name and how many volunteers it takes. A sub-option runs for the whole shift unless you tick <em>Own times</em> and give it a start and end inside the shift. The shift’s places are the total of these. Volunteers pick one or more sub-options when they sign up, but not two whose times overlap.
+            For each sub-option: a name and how many volunteers it takes. A sub-option runs for the whole shift unless you tick <em>Own times</em> and give it a start and end inside the shift. The shift’s places are the total of these. Volunteers pick one or more sub-options when they sign up. Only sub-options with their own times can clash: volunteers can’t pick two whose times overlap.
           </p>
         )}
         {subs.map((x, i) => (

@@ -13,7 +13,7 @@ Volunteers SHALL see upcoming shifts in time order, with the free places for eac
 - **THEN** future shifts are listed soonest first, with free places shown
 
 ### Requirement: Sign up
-A volunteer SHALL be able to sign up for a shift that has free places. If the shift has sub-options, the volunteer SHALL pick one or more that have free places and whose times do not overlap. A volunteer SHALL have at most one sign-up per shift. The volunteer SHALL be able to change the sub-options they picked until the shift starts.
+A volunteer SHALL be able to sign up for a shift that has free places. If the shift has sub-options, the volunteer SHALL pick one or more that have free places. Picks with their own times SHALL NOT overlap; a sub-option without its own times SHALL NOT clash with any other. A volunteer SHALL have at most one sign-up per shift. The volunteer SHALL be able to change the sub-options they picked until the shift starts.
 
 #### Scenario: Pick several sub-options
 - **WHEN** a volunteer signs up for a shift and picks "Kitchen 09:00–11:00" and "Front desk 11:00–13:00"
@@ -22,6 +22,10 @@ A volunteer SHALL be able to sign up for a shift that has free places. If the sh
 #### Scenario: Overlapping picks
 - **WHEN** a volunteer picks two sub-options whose times overlap
 - **THEN** the sign-up is rejected with a message naming the overlap
+
+#### Scenario: Sub-options without times
+- **WHEN** a volunteer picks "Kitchen" and "Till", neither with its own times
+- **THEN** the sign-up is confirmed
 
 ### Requirement: Capacity is never exceeded
 The number of sign-ups SHALL NOT exceed the capacity of a shift or sub-option, even when people sign up at the same moment.

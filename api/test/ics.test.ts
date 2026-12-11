@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import ICAL from 'ical.js';
-import { buildIcs, type Invite } from '../src/ics.ts';
+import { buildIcs, describe, type Invite } from '../src/ics.ts';
 
 const base: Invite = {
   method: 'REQUEST', uid: 'u-1@volunteer-shifts', sequence: 0,
@@ -64,4 +64,9 @@ test('backslashes are escaped before anything else', () => {
   const ev = event(buildIcs({ ...base, title: 'Path C:\\new\\table; ok, fine' }));
   assert.equal(ev.getFirstPropertyValue('summary'), 'Path C:\\new\\table; ok, fine');
   assert.match(buildIcs({ ...base, title: 'a\\b' }), /SUMMARY:a\\\\b\r\n/);
+});
+
+test('a pick without its own times is listed by name only', () => {
+  const text = describe({ ...base, subs: [{ name: 'Kitchen' }, base.subs[1]] });
+  assert.match(text, /\n- Kitchen\n- Front desk 11:00–13:00$/);
 });

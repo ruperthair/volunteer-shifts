@@ -40,6 +40,19 @@ test('overlapping picks are rejected, naming the overlap', async () => {
   assert.deepEqual(await subsFree(call, ada), [2, 1, 1]);
 });
 
+test('sub-options without their own times never clash, with each other or with timed ones', async () => {
+  const { call, joinAs, clock } = await setup();
+  const s = clock.now + 7 * 24 * h;
+  const shift = (await call('POST', '/api/shifts', {
+    title: 'Quiz night', start: iso(s), end: iso(s + 4 * h),
+    subs: [{ name: 'Kitchen', capacity: 2 }, { name: 'Till', capacity: 2 }, { name: 'Setup', capacity: 2, start: iso(s), end: iso(s + h) }],
+  }, organiser())).data;
+  const ada = await joinAs('Ada');
+  const res = await call('PUT', `/api/shifts/${shift.id}/signup`, { subs: shift.subs.map((x: any) => x.id) }, ada);
+  assert.equal(res.statusCode, 201);
+  assert.deepEqual((await call('GET', '/api/shifts', undefined, ada)).data[0].subs.map((x: any) => x.free), [1, 1, 1]);
+});
+
 test('changing picks moves the counters; one sign-up per shift', async () => {
   const { call, joinAs, clock } = await setup();
   const { shift, kitchen, desk, till } = await marketWithSubs(call, clock);

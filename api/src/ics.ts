@@ -36,7 +36,7 @@ export function describe(inv: Pick<Invite, 'description' | 'subs' | 'timeZone' |
   const parts = inv.description ? [inv.description, ''] : [];
   if (inv.subs.length) {
     parts.push(`Your picks (times in ${inv.timeZone}):`);
-    for (const s of inv.subs) parts.push(`- ${s.name} ${hhmm(s.start ?? inv.start, inv.timeZone)}–${hhmm(s.end ?? inv.end, inv.timeZone)}`);
+    for (const s of inv.subs) parts.push(s.start && s.end ? `- ${s.name} ${hhmm(s.start, inv.timeZone)}–${hhmm(s.end, inv.timeZone)}` : `- ${s.name}`);
   }
   return parts.join('\n');
 }
