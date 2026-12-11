@@ -1,0 +1,47 @@
+schema: spec-driven
+
+context: |
+  Demo project: keep every artifact as short as possible. No padding, no boilerplate.
+  Stack is fixed: AWS serverless only (CloudFront+S3, API Gateway HTTP API, Lambda, DynamoDB, Cognito), IaC with AWS CDK (TypeScript).
+  Low-stakes data: volunteer display names and shift sign-ups only. No other personal data.
+
+rules:
+  proposal:
+    - Under 250 words. State out-of-scope items in one list.
+  specs:
+    - Only requirements a user or admin can observe. One or two scenarios each.
+  design:
+    - Decisions as short bullets with a one-line rationale.
+  tasks:
+    - Each task completable in under two hours.
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

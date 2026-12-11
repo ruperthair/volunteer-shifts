@@ -1,0 +1,34 @@
+# Spec Delta
+
+## Purpose
+How people get into the app, by social login or invite link, and what organisers can do that volunteers cannot.
+
+## ADDED Requirements
+
+### Requirement: Social login
+Users SHALL be able to sign in with Google through the hosted sign-in page. Signed-in users in the organiser group SHALL be organisers. Everyone else SHALL be a volunteer, shown by the name from their identity provider.
+
+#### Scenario: Volunteer signs in with Google
+- **WHEN** a user who is not an organiser completes Google sign-in
+- **THEN** they see the shift list as a volunteer, with their Google name shown
+
+### Requirement: Invite links
+Organisers SHALL be able to create and revoke invite links. Each link SHALL contain an unguessable random token of at least 128 bits. A link MAY have an expiry date.
+
+#### Scenario: Revoked link
+- **WHEN** someone opens an invite link that has been revoked or has expired
+- **THEN** they are refused entry and no session is created
+
+### Requirement: Invite sessions
+Opening a valid invite link SHALL ask for a display name (1–40 characters). The app SHALL then create a volunteer and set a session cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, lasting 90 days) that identifies that volunteer. The invite token SHALL NOT be the session credential. Volunteers SHALL be able to change their display name.
+
+#### Scenario: Returning volunteer
+- **WHEN** a volunteer who joined by invite link comes back in the same browser
+- **THEN** they are recognised by name without opening the link again
+
+### Requirement: Organiser-only actions
+Only organisers SHALL be able to manage shifts, invite links and other people's sign-ups. Invite-link volunteers SHALL NOT be able to become organisers.
+
+#### Scenario: Volunteer tries an organiser action
+- **WHEN** a volunteer calls an organiser API
+- **THEN** the request is rejected with 403
