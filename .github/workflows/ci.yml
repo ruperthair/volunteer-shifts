@@ -21,7 +21,7 @@ jobs:
         image: amazon/dynamodb-local:3.3.2 # runs in memory by default; Dependabot doesn't update service images
         ports: ['8000:8000']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 26
